@@ -181,13 +181,14 @@ export async function allAgreementStatuses(): Promise<AgreementStatus[]> {
 
 /** The logged-in person's own required agreements. */
 export async function myAgreements(
-  s: Pick<AppSession, 'userId' | 'role' | 'siteAdmin' | 'title' | 'director'>,
+  s: Pick<AppSession, 'userId' | 'role' | 'siteAdmin' | 'title' | 'director' | 'vendor'>,
 ): Promise<AgreementStatus[]> {
   const kinds = requiredAgreements({
     id: s.userId,
     role: s.role,
     siteAdmin: s.siteAdmin,
     title: s.title,
+    vendor: Boolean(s.vendor),
     director: s.director,
   });
   if (kinds.length === 0) return [];

@@ -131,7 +131,7 @@ describe('merged agreements', () => {
 });
 
 describe('who needs which agreement', () => {
-  const base = { id: 'u', role: 'member' as const, siteAdmin: false, title: '', director: false };
+  const base = { id: 'u', role: 'member' as const, siteAdmin: false, title: '', vendor: false, director: false };
   it('officers need the officer agreement, directors the board agreement', () => {
     expect(requiredAgreements(base)).toEqual([]);
     expect(requiredAgreements({ ...base, role: 'admin' })).toEqual(['officer-agreement']);
@@ -157,10 +157,12 @@ describe('who needs which agreement', () => {
     ]);
   });
   it('isOfficer: untitled Admin no, titled Admin yes, plain officer yes, others no', () => {
-    const gerard = { role: 'admin' as const, siteAdmin: true, title: '' };
-    const greg = { role: 'admin' as const, siteAdmin: true, title: 'Executive Director' };
-    const plain = { role: 'admin' as const, siteAdmin: false, title: '' };
+    const gerard = { role: 'admin' as const, siteAdmin: true, title: '', vendor: false };
+    const greg = { role: 'admin' as const, siteAdmin: true, title: 'Executive Director', vendor: false };
+    const plain = { role: 'admin' as const, siteAdmin: false, title: '', vendor: false };
     expect(isOfficer(gerard)).toBe(false);
+    // The site's builder: an Admin with a title who is a vendor is still not an officer.
+    expect(isOfficer({ ...gerard, title: 'IT', vendor: true })).toBe(false);
     expect(isOfficer({ ...gerard, title: null })).toBe(false);
     expect(isOfficer(greg)).toBe(true);
     expect(isOfficer(plain)).toBe(true);
@@ -267,6 +269,7 @@ describe('signing an agreement after leaving the role', () => {
     role: 'admin' as const,
     siteAdmin: false,
     title: '',
+    vendor: false,
     director: false,
     disabled: false,
   };

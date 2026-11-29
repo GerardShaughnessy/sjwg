@@ -44,6 +44,7 @@ const user = (over: Partial<RemindUser> = {}): RemindUser => ({
   email: 'pat@example.com',
   role: 'admin',
   siteAdmin: false,
+  vendor: false,
   director: false,
   disabled: false,
   title: 'Secretary',

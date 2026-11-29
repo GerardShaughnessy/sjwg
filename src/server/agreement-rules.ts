@@ -22,6 +22,8 @@ export interface AccountLike {
   siteAdmin: boolean;
   /** Officer title. A site Admin with a title is an officer; without one, not. */
   title: string | null;
+  /** An Admin who serves as a vendor (the site's builder) is not an officer. */
+  vendor: boolean;
   director: boolean;
   disabled?: boolean;
 }
