@@ -36,6 +36,30 @@ export const ACCOUNT_DISABLED =
   "This account is turned off or not set up. Ask the Guild's Admin for help (hello@sjwg.org).";
 export const LOG_IN = 'Log in to do that.';
 
+/** Pages and API prefixes that need a logged-in Guild member (or officer). */
+const PROTECTED = [
+  /^\/portal(\/|$)/,
+  /^\/api\/(requests|me|posts|events|sponsors|donations|invitations|members|announcements|hours|portal|users|tasks|agreements|files\/requests|documents|aid|sign|subscribers|rsvp\/list)(\/|$)/,
+];
+
+/** An emailed signing link: /api/sign/<43-character token>, its PDF, and its view ping. */
+const SIGN_BY_TOKEN = /^\/api\/sign\/[A-Za-z0-9_-]{43}(\/(pdf|view))?\/?$/;
+
+/** Method-specific holes in the protected prefixes: what must stay anonymous. */
+function isPublicException(method: string, pathname: string): boolean {
+  if (method === 'POST' && /^\/api\/requests\/?$/.test(pathname)) return true; // the help wizard
+  if (method === 'POST' && /^\/api\/invitations\/complete\/?$/.test(pathname)) return true; // identity, no account yet
+  if (method === 'GET' && /^\/api\/(events|sponsors)\/?$/.test(pathname)) return true; // public listings
+  if (method === 'POST' && /^\/api\/aid\/apply\/?$/.test(pathname)) return true; // Request Help form
+  if (SIGN_BY_TOKEN.test(pathname)) return true; // the emailed link is the access control
+  return false;
+}
+
+/** Whether this request needs a Guild session before it reaches the route. */
+export function needsAuthFor(method: string, pathname: string): boolean {
+  return PROTECTED.some((re) => re.test(pathname)) && !isPublicException(method, pathname);
+}
+
 export const AUTH_PAGES = /^\/(login|forgot-password|reset-password)\/?$/;
 const RESET_PAGE = /^\/reset-password\/?$/;
 const LOGIN_PAGE = /^\/login\/?$/;

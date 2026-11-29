@@ -7,21 +7,13 @@ import {
   NEON_AUTH_COOKIE_PREFIX,
 } from '@neondatabase/auth/server';
 import { authConfig, getAuthSessionState, resolveAppSession } from '@/server/auth/server';
-import { AUTH_PAGES, decideGate, unavailableHtml, type UpstreamStatus } from '@/server/auth/gate';
-
-/** Pages and API prefixes that need a logged-in Guild member (or officer). */
-const PROTECTED = [
-  /^\/portal(\/|$)/,
-  /^\/api\/(requests|me|posts|events|sponsors|donations|invitations|members|announcements|hours|portal|users|tasks|agreements|files\/requests)(\/|$)/,
-];
-
-/** Method-specific holes in the protected prefixes. */
-function isPublicException(method: string, pathname: string): boolean {
-  if (method === 'POST' && /^\/api\/requests\/?$/.test(pathname)) return true; // the help wizard
-  if (method === 'POST' && /^\/api\/invitations\/complete\/?$/.test(pathname)) return true; // identity, no account yet
-  if (method === 'GET' && /^\/api\/(events|sponsors)\/?$/.test(pathname)) return true; // public listings
-  return false;
-}
+import {
+  AUTH_PAGES,
+  decideGate,
+  needsAuthFor,
+  unavailableHtml,
+  type UpstreamStatus,
+} from '@/server/auth/gate';
 
 export const onRequest = defineMiddleware(async (context, next) => {
   // Prerendered pages run this at build time. Netlify adds their headers.
@@ -35,8 +27,7 @@ async function gate(context: APIContext, next: MiddlewareNext): Promise<Response
   const { pathname } = context.url;
   const method = context.request.method;
   const isApi = pathname.startsWith('/api/');
-  const needsAuth =
-    PROTECTED.some((re) => re.test(pathname)) && !isPublicException(method, pathname);
+  const needsAuth = needsAuthFor(method, pathname);
   const hasAuthCookie = (context.request.headers.get('cookie') ?? '').includes(
     NEON_AUTH_COOKIE_PREFIX,
   );

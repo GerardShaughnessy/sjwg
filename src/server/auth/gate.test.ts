@@ -4,6 +4,7 @@ import {
   AUTH_UNAVAILABLE,
   classifySessionResult,
   decideGate,
+  needsAuthFor,
   type GateInput,
 } from './gate';
 import { safeNextPath } from '@/lib/safe-next';
@@ -128,5 +129,56 @@ describe('safeNextPath', () => {
   });
   it('normalizes dot segments before checking', () => {
     expect(safeNextPath('/portal/../api/me')).toBeNull();
+  });
+});
+
+describe('needsAuthFor (L7: which API paths need a Guild session)', () => {
+  const token = 'a'.repeat(20) + '_-' + 'B9'.repeat(10) + 'c';
+  it('protects documents, aid, sign, subscribers, and the RSVP list', () => {
+    for (const [m, p] of [
+      ['GET', '/api/documents'],
+      ['POST', '/api/documents'],
+      ['GET', '/api/documents/x/file'],
+      ['GET', '/api/aid'],
+      ['PATCH', '/api/aid/123'],
+      ['GET', '/api/aid/123/documents/9'],
+      ['GET', '/api/sign/mine'],
+      ['GET', '/api/sign/requests'],
+      ['POST', '/api/sign/requests'],
+      ['POST', '/api/sign/request/abc'],
+      ['GET', '/api/sign/requests/abc/pdf'],
+      ['GET', '/api/subscribers'],
+      ['GET', '/api/subscribers/export.csv'],
+      ['GET', '/api/rsvp/list'],
+      ['GET', '/api/requests'],
+      ['GET', '/api/files/requests/1/2'],
+    ])
+      expect(needsAuthFor(m, p), `${m} ${p}`).toBe(true);
+  });
+  it('keeps the anonymous endpoints anonymous', () => {
+    expect(token).toHaveLength(43);
+    for (const [m, p] of [
+      ['POST', '/api/aid/apply'],
+      ['GET', '/api/rsvp/christmas'],
+      ['POST', '/api/rsvp/christmas'],
+      ['POST', `/api/sign/${token}`],
+      ['GET', `/api/sign/${token}/pdf`],
+      ['POST', `/api/sign/${token}/view`],
+      ['POST', '/api/requests'],
+      ['POST', '/api/invitations/complete'],
+      ['GET', '/api/events'],
+      ['GET', '/api/sponsors'],
+      ['POST', '/api/forms/contact'],
+      ['POST', '/api/subscribe'],
+      ['GET', '/api/form-token/rsvp'],
+      ['GET', '/api/track/abc'],
+      ['POST', '/api/auth/sign-in/email'],
+    ])
+      expect(needsAuthFor(m, p), `${m} ${p}`).toBe(false);
+  });
+  it('does not open other aid or sign paths by accident', () => {
+    expect(needsAuthFor('GET', '/api/aid/apply')).toBe(true);
+    expect(needsAuthFor('POST', `/api/sign/${token}/other`)).toBe(true);
+    expect(needsAuthFor('POST', '/api/sign/short-token')).toBe(true);
   });
 });
