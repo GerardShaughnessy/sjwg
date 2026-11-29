@@ -518,7 +518,14 @@ export const agreements = {
       json('POST', { kind, userId }),
     ),
   sendAll: (kind: AgreementKind) =>
-    mutate<{ sent: string[]; resent: string[]; replaced: string[]; failed: string[] }>(
+    mutate<{
+      sent: string[];
+      resent: string[];
+      replaced: string[];
+      failed: string[];
+      /** Emailed in the last ten minutes, so not sent again. */
+      justMailed?: string[];
+    }>(
       '/api/agreements/send-all',
       json('POST', { kind }),
     ),
@@ -535,7 +542,11 @@ export const agreements = {
   remindPreview: () => call<RemindPreview>('/api/agreements/remind-preview'),
   /** Recomputes the list on the server and sends it. Admin only. */
   remindAll: () =>
-    mutate<{ results: RemindResult[]; noEmail: RemindPreview['noEmail'] }>(
+    mutate<{
+      results: RemindResult[];
+      noEmail: RemindPreview['noEmail'];
+      justMailed?: RemindPreview['justMailed'];
+    }>(
       '/api/agreements/remind-all',
       json('POST', {}),
     ),

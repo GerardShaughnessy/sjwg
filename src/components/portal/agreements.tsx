@@ -12,6 +12,7 @@ import {
 import { useResource } from '@/lib/hooks';
 import { getDocText } from '@/config/documents';
 import { formatShortDate } from '@/lib/events';
+import { emailedJustNow, nothingToSend } from '@/lib/remind-copy';
 import { ErrorStrip, inputCls, msg, Status } from './ui';
 import { Badge, Card, pBtn, pBtnQuiet, pLink } from './layout';
 
@@ -273,7 +274,12 @@ export function SendAllAgreements({
           : '',
         r.failed.length ? `Did not go out for ${r.failed.join(', ')}.` : '',
       ].filter(Boolean);
-      setNote(parts.join(' ') || 'Everyone has signed.');
+      const recent = r.justMailed ?? [];
+      setNote(
+        [parts.length ? parts.join(' ') : nothingToSend(recent.length), emailedJustNow(recent)]
+          .filter(Boolean)
+          .join(' '),
+      );
     } catch (e) {
       setErr(msg(e, 'Could not send them.'));
     } finally {
@@ -330,6 +336,9 @@ export function RemindEveryone() {
   const [stage, setStage] = useState<'idle' | 'loading' | 'preview' | 'sending' | 'done'>('idle');
   const [preview, setPreview] = useState<RemindPreview | null>(null);
   const [results, setResults] = useState<RemindResult[]>([]);
+  const [doneJustMailed, setDoneJustMailed] = useState<NonNullable<RemindPreview['justMailed']>>(
+    [],
+  );
   const [err, setErr] = useState('');
 
   async function load() {
@@ -349,6 +358,7 @@ export function RemindEveryone() {
     try {
       const r = await api.remindAll();
       setResults(r.results);
+      setDoneJustMailed(r.justMailed ?? []);
       setStage('done');
     } catch (e) {
       setErr(msg(e, 'Could not send the reminders.'));
@@ -385,11 +395,7 @@ export function RemindEveryone() {
         {(stage === 'preview' || stage === 'sending') && preview && (
           <div className="flex flex-col gap-3">
             {rows.length === 0 ? (
-              <p className="font-semibold">
-                {preview.justMailed?.length
-                  ? 'Nothing more to send.'
-                  : 'Everyone is signed up to date. Nothing to send.'}
-              </p>
+              <p className="font-semibold">{nothingToSend(preview.justMailed?.length ?? 0)}</p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-[0.92rem]">
@@ -425,8 +431,8 @@ export function RemindEveryone() {
             )}
             {preview.justMailed && preview.justMailed.length > 0 && (
               <p className="text-ash text-[0.9rem]">
-                Emailed just now, so not sent again:{' '}
-                {preview.justMailed.map((s) => `${s.name} (${REMIND_DOC[s.doc]})`).join(', ')}.
+                {emailedJustNow(preview.justMailed.map((s) => `${s.name} (${REMIND_DOC[s.doc]})`))}{' '}
+                Not sent again.
               </p>
             )}
             {preview.noEmail.length > 0 && (
@@ -462,9 +468,14 @@ export function RemindEveryone() {
         {stage === 'done' && (
           <div className="flex flex-col gap-2">
             <Status>
-              {results.length === 0
-                ? 'Nothing needed sending.'
-                : `Sent ${plural(sent, 'email', 'emails')}.${failed.length ? ` ${failed.length} did not go out.` : ''}`}
+              {[
+                results.length === 0
+                  ? nothingToSend(doneJustMailed.length)
+                  : `Sent ${plural(sent, 'email', 'emails')}.${failed.length ? ` ${failed.length} did not go out.` : ''}`,
+                emailedJustNow(doneJustMailed.map((s) => `${s.name} (${REMIND_DOC[s.doc]})`)),
+              ]
+                .filter(Boolean)
+                .join(' ')}
             </Status>
             {results.length > 0 && (
               <ul className="divide-mortar flex flex-col divide-y text-[0.92rem]">

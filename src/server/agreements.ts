@@ -160,6 +160,8 @@ export async function sendAgreementToAll(
     /** Resent as a new request, because the text frozen into the old one is out of date. */
     replaced: [] as string[],
     failed: [] as string[],
+    /** Emailed in the last ten minutes, so not sent again. */
+    justMailed: plan.justMailed.filter((j) => j.doc === kind).map((j) => j.name),
   };
   for (const r of done) {
     if (!r.ok) result.failed.push(r.name);

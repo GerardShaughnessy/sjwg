@@ -178,5 +178,13 @@ export async function remindEveryone(by: By) {
     );
   const plan = await loadReminderPlan();
   const results = await executeReminderPlan(plan, by);
-  return { results, noEmail: plan.noEmail };
+  return {
+    results,
+    noEmail: plan.noEmail,
+    justMailed: plan.justMailed.map((j) => ({
+      name: j.name,
+      doc: j.doc,
+      mailedAt: j.mailedAt.toISOString(),
+    })),
+  };
 }
