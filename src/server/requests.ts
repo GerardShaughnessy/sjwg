@@ -11,6 +11,7 @@ import {
 } from './email/templates/request';
 import { env, requireEnv } from './env';
 import { badRequest, clientIp, rateLimit } from './http';
+import { enforceDurableLimits, requireFormToken } from './form-guard';
 import { encryptToken, hashIp, makeRef, makeToken, sha256, withUniqueRetry } from './refs';
 import { parseOrThrow, requestAnswersSchema, type RequestAnswers } from './schemas';
 import { PHOTO_MAX_BYTES, putRequestPhoto, validateImage } from './uploads';
@@ -30,12 +31,19 @@ export interface IncomingPhoto {
 export async function readRequestForm(
   ctx: APIContext,
 ): Promise<{ answers: RequestAnswers; photo: IncomingPhoto | null }> {
-  let raw: { answers?: unknown; photo?: { name?: string; dataBase64?: string } | null };
+  let raw: {
+    answers?: unknown;
+    photo?: { name?: string; dataBase64?: string } | null;
+    formToken?: unknown;
+  };
   try {
     raw = await ctx.request.json();
   } catch {
     throw badRequest('The request body was not readable. Reload and try again.');
   }
+  if (!raw || typeof raw !== 'object')
+    throw badRequest('The request body was not readable. Reload and try again.');
+  requireFormToken('request', raw as Record<string, unknown>);
   let photo: IncomingPhoto | null = null;
   if (raw.photo && typeof raw.photo.dataBase64 === 'string' && raw.photo.dataBase64.length > 0) {
     if (raw.photo.dataBase64.length > PHOTO_MAX_BYTES * 1.4)
@@ -61,6 +69,23 @@ export async function createRequest(
       'That is a lot of requests from one place in a short time. Wait a few minutes and try once more.',
     );
   }
+  const ipHash = hashIp(ip);
+  await enforceDurableLimits({
+    table: requests,
+    createdAt: requests.createdAt,
+    ipHashCol: requests.ipHash,
+    ipHash,
+    emailCol: requests.contactEmail,
+    email: answers.contact.email,
+    limits: { perIp: 5, perEmail: 3, total: 50 },
+    messages: {
+      ip: 'We already have several requests from you today. Email hello@sjwg.org if you need to add something.',
+      email:
+        'We already have several requests from this email today. Email hello@sjwg.org if you need to add something.',
+      total:
+        "We're receiving a lot of requests right now. Please email hello@sjwg.org and we will get back to you.",
+    },
+  });
   let validated: ReturnType<typeof validateImage> | null = null;
   if (photo) {
     validated = validateImage(photo.bytes, 'photo');
@@ -98,7 +123,7 @@ export async function createRequest(
         referredTo: askedFor?.id ?? null,
         referralNote: askedFor ? `Asked for ${askedFor.name} by name` : null,
         source: 'web',
-        ipHash: hashIp(ip),
+        ipHash,
       })
       .returning();
     return r;

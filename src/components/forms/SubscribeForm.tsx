@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { emailList } from '@/lib/api';
 import { isEmail } from '@/lib/validate';
+import { useFormToken } from '@/lib/form-token';
 
 type Props = {
   /** Where the sign-up came from, kept with the address. */
@@ -29,6 +30,7 @@ export default function SubscribeForm({
   const [website, setWebsite] = useState('');
   const [state, setState] = useState<'idle' | 'sending' | 'done'>('idle');
   const [error, setError] = useState('');
+  const formToken = useFormToken('subscribe');
 
   const dark = tone === 'dark';
   const input = dark
@@ -47,7 +49,13 @@ export default function SubscribeForm({
     }
     setState('sending');
     try {
-      await emailList.subscribe({ email: email.trim(), name: name.trim(), source, website });
+      await emailList.subscribe({
+        email: email.trim(),
+        name: name.trim(),
+        source,
+        website,
+        formToken: await formToken.ensure(),
+      });
       try {
         localStorage.setItem(SUBSCRIBED_KEY, JSON.stringify({ at: new Date().toISOString() }));
       } catch {

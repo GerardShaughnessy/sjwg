@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { limitBreach } from './form-guard';
+import { limitBreach, requireFormToken, TOKEN_FORMS } from './form-guard';
+import { issueFormToken } from './spam';
 import { mayReplaceRsvp } from './rsvp/christmas';
 
 describe('limitBreach (durable form limits)', () => {
@@ -33,5 +34,23 @@ describe('mayReplaceRsvp (an open form cannot overwrite a Yes)', () => {
     expect(mayReplaceRsvp(yes, 'a@x.org', { email: 'A@x.org', role: 'member' })).toBe(true);
     expect(mayReplaceRsvp(yes, 'a@x.org', { email: 'b@x.org', role: 'member' })).toBe(false);
     expect(mayReplaceRsvp(yes, 'a@x.org', { email: 'b@x.org', role: 'admin' })).toBe(true);
+  });
+});
+
+describe('requireFormToken (public forms need a signed token)', () => {
+  it('covers every public form', () => {
+    for (const f of ['rsvp', 'subscribe', 'request', 'contact', 'partner', 'membership', 'interest'])
+      expect(TOKEN_FORMS).toContain(f);
+  });
+  it('refuses a missing, fresh, or other-form token and strips a good one', () => {
+    expect(() => requireFormToken('subscribe', {})).toThrow();
+    expect(() => requireFormToken('subscribe', { formToken: issueFormToken('subscribe') })).toThrow(
+      /very fast/,
+    );
+    const old = issueFormToken('rsvp', Date.now() - 10_000);
+    expect(() => requireFormToken('subscribe', { formToken: old })).toThrow();
+    const raw: Record<string, unknown> = { formToken: old, email: 'a@b.co' };
+    requireFormToken('rsvp', raw);
+    expect(raw).toEqual({ email: 'a@b.co' });
   });
 });

@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import type { FormKind } from '@/lib/types';
 import { ApiError, forms } from '@/lib/api';
 import { hasPhoneOrEmail, isEmail, isPhone, required } from '@/lib/validate';
+import { useFormToken } from '@/lib/form-token';
 import { FormStatus, PrimaryButton, Select, TextArea, TextInput } from './fields';
 
 export type FieldSpec = {
@@ -51,6 +52,7 @@ export default function InquiryForm({
   const [honey, setHoney] = useState('');
   const formRef = useRef<HTMLFormElement>(null);
   const doneRef = useRef<HTMLHeadingElement>(null);
+  const formToken = useFormToken(kind);
 
   const fid = (id: string) => `${idPrefix}-${id}`;
   const set = (id: string, v: string) => setValues((prev) => ({ ...prev, [id]: v }));
@@ -89,7 +91,11 @@ export default function InquiryForm({
     setPending(true);
     setSubmitError('');
     try {
-      await forms.submit(kind, { ...values, website: honey });
+      await forms.submit(kind, {
+        ...values,
+        website: honey,
+        formToken: await formToken.ensure(),
+      });
       setSent(true);
       setTimeout(() => doneRef.current?.focus(), 0);
     } catch (err) {

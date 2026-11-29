@@ -115,11 +115,22 @@ export interface RequestEvent {
 }
 
 export const requests = {
-  /** Public. The photo is downsized in the browser and sent as base64 JSON. */
-  async create(answers: RequestAnswers, photo: File | null): Promise<CreatedRequest> {
+  /**
+   * Public. The photo is downsized in the browser and sent as base64 JSON.
+   * `formToken` comes from useFormToken('request'); the server refuses a
+   * submission without one.
+   */
+  async create(
+    answers: RequestAnswers,
+    photo: File | null,
+    formToken: string,
+  ): Promise<CreatedRequest> {
     const { photoName: _drop, ...rest } = answers;
     const encoded = photo ? await encodePhoto(photo) : null;
-    return call<CreatedRequest>('/api/requests', json('POST', { answers: rest, photo: encoded }));
+    return call<CreatedRequest>(
+      '/api/requests',
+      json('POST', { answers: rest, photo: encoded, formToken }),
+    );
   },
   list: (status: RequestStatus | 'active' | 'all' = 'active') =>
     call<{ requests: RequestView[] }>(
@@ -750,7 +761,13 @@ export type SubscriberView = {
 };
 
 export const emailList = {
-  subscribe: (input: { email: string; name?: string; source: string; website?: string }) =>
+  subscribe: (input: {
+    email: string;
+    name?: string;
+    source: string;
+    website?: string;
+    formToken?: string;
+  }) =>
     mutate<{ ok: true }>('/api/subscribe', json('POST', input)),
   list: () => call<SubscriberView[]>('/api/subscribers'),
   csvUrl: '/api/subscribers/export.csv',
