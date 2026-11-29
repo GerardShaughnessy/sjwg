@@ -7,6 +7,7 @@ import {
   htmlToParagraphs,
   isExpired,
   linkState,
+  memberSignerEmail,
   newSignToken,
 } from './esign-core';
 import { buildSignedPdf, pdfSafe } from './esign-pdf';
@@ -186,5 +187,20 @@ describe('sign endpoint validation', () => {
       true,
     );
     expect(documentReviewSchema.safeParse({ expiresOn: '2027-13-45' }).success).toBe(false);
+  });
+});
+
+describe('memberSignerEmail (L4: paperwork goes only to an email on file)', () => {
+  it('uses a typed email only when it is on file', () => {
+    expect(memberSignerEmail('Login@x.org', 'priv@x.org', 'login@x.org')).toBe('login@x.org');
+    expect(memberSignerEmail('priv@x.org', 'priv@x.org', null)).toBe('priv@x.org');
+  });
+  it('ignores a typed email that is not on file: private first, then the login', () => {
+    expect(memberSignerEmail('attacker@evil.test', 'priv@x.org', 'login@x.org')).toBe('priv@x.org');
+    expect(memberSignerEmail('attacker@evil.test', '', 'login@x.org')).toBe('login@x.org');
+    expect(memberSignerEmail('', null, 'Login@X.org')).toBe('login@x.org');
+  });
+  it('is empty when nothing is on file', () => {
+    expect(memberSignerEmail('attacker@evil.test', null, null)).toBe('');
   });
 });

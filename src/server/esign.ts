@@ -1,6 +1,6 @@
 import { and, desc, eq, inArray, isNotNull, isNull, gt, ne, sql } from 'drizzle-orm';
 import { db } from './db/client';
-import { members, signEvents, signRequests } from './db/schema';
+import { appUsers, members, signEvents, signRequests } from './db/schema';
 import {
   composeForSigning,
   docKindLabel,
@@ -23,6 +23,7 @@ import {
   hashSignToken,
   isExpired,
   linkState,
+  memberSignerEmail,
   newSignToken,
 } from './esign-core';
 import { buildSignedPdf } from './esign-pdf';
@@ -189,10 +190,22 @@ export async function sendForSignature(input: {
   let name = input.name?.trim() ?? '';
   let email = input.email?.trim().toLowerCase() ?? '';
   if (input.memberId) {
-    const [m] = await db().select().from(members).where(eq(members.id, input.memberId)).limit(1);
-    if (!m) throw new HttpError(404, 'That tradesman was not found.');
-    name ||= m.name;
-    email ||= (m.privateEmail ?? '').toLowerCase();
+    const [row] = await db()
+      .select({ m: members, accountEmail: appUsers.email })
+      .from(members)
+      .leftJoin(appUsers, eq(appUsers.memberId, members.id))
+      .where(eq(members.id, input.memberId))
+      .limit(1);
+    if (!row) throw new HttpError(404, 'That tradesman was not found.');
+    name ||= row.m.name;
+    // Only an email on file: a typed address that is not on the entry is ignored.
+    email = memberSignerEmail(email, row.m.privateEmail, row.accountEmail);
+    if (!email)
+      throw new HttpError(
+        400,
+        'No email is on file for this tradesman. Add one to their entry first.',
+        { email: 'No email is on file for this tradesman. Add one to their entry first.' },
+      );
   }
   if (!name) throw new HttpError(400, 'Who is signing?', { name: 'Who is signing?' });
   if (!email)

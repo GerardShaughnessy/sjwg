@@ -135,3 +135,21 @@ export function guildTime(d: Date | null | undefined): string {
   }).format(d);
   return s;
 }
+
+/**
+ * Where a tradesman's paperwork goes. A typed email counts only if it is one
+ * on file; otherwise the private email, then the linked login's, the same
+ * order as the Tradesmen page. Empty when nothing is on file.
+ */
+export function memberSignerEmail(
+  typed: string | null | undefined,
+  privateEmail: string | null | undefined,
+  accountEmail: string | null | undefined,
+): string {
+  const onFile = [privateEmail, accountEmail]
+    .map((e) => (e ?? '').trim().toLowerCase())
+    .filter(Boolean);
+  const want = (typed ?? '').trim().toLowerCase();
+  if (want && onFile.includes(want)) return want;
+  return onFile[0] ?? '';
+}
