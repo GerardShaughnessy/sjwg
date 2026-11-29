@@ -4,12 +4,16 @@ import { db } from '@/server/db/client';
 import { members } from '@/server/db/schema';
 import { HttpError, json, readJson, requireSession, route } from '@/server/http';
 import { parseOrThrow } from '@/server/schemas';
-import { profileUpdateSchema } from '@/server/directory';
+import { mayGoPublic, PLEDGE_FIRST_MESSAGE, profileUpdateSchema } from '@/server/directory';
+import { hasSignedPledge } from '@/server/esign';
 import { requestRebuild } from '@/server/build-hook';
 
 export const prerender = false;
 
-/** A member edits only his own directory row. `public` is the consent gate. */
+/**
+ * A member edits only their own directory row. `public` is the consent gate,
+ * and going public needs a signed Ethical Pledge.
+ */
 export const PUT: APIRoute = route(async (ctx) => {
   const session = requireSession(ctx);
   if (!session.memberId)
@@ -24,6 +28,15 @@ export const PUT: APIRoute = route(async (ctx) => {
     .from(members)
     .where(eq(members.id, session.memberId))
     .limit(1);
+  if (
+    !mayGoPublic({
+      wasPublic: Boolean(before?.public),
+      wantsPublic: input.public,
+      isOfficer: session.role === 'admin',
+      pledgeSigned: input.public && !before?.public && (await hasSignedPledge(session.memberId)),
+    })
+  )
+    throw new HttpError(409, PLEDGE_FIRST_MESSAGE, { public: PLEDGE_FIRST_MESSAGE });
   const [row] = await d
     .update(members)
     .set({

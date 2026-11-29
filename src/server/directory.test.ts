@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { affirmSchema, chicagoToday, isNearToday } from './directory';
+import { affirmSchema, chicagoToday, isNearToday, mayGoPublic } from './directory';
 import { AFFIRMATION_IDS, DIRECTORY_TERMS_VERSION } from '@/config/directory-terms';
 
 const allTrue = Object.fromEntries(AFFIRMATION_IDS.map((id) => [id, true]));
@@ -65,5 +65,25 @@ describe('affirmSchema', () => {
 describe('DIRECTORY_TERMS_VERSION', () => {
   it('is 16 hex characters', () => {
     expect(DIRECTORY_TERMS_VERSION).toMatch(/^[0-9a-f]{16}$/);
+  });
+});
+
+describe('mayGoPublic (H1: a tradesman cannot publish without the pledge)', () => {
+  const base = { wasPublic: false, wantsPublic: true, isOfficer: false, pledgeSigned: false };
+  it('refuses a tradesman going public without a signed pledge', () => {
+    expect(mayGoPublic(base)).toBe(false);
+  });
+  it('allows going public once the pledge is signed', () => {
+    expect(mayGoPublic({ ...base, pledgeSigned: true })).toBe(true);
+  });
+  it('always allows turning it private or staying private', () => {
+    expect(mayGoPublic({ ...base, wantsPublic: false })).toBe(true);
+    expect(mayGoPublic({ ...base, wasPublic: true, wantsPublic: false })).toBe(true);
+  });
+  it('leaves an entry that is already public alone', () => {
+    expect(mayGoPublic({ ...base, wasPublic: true })).toBe(true);
+  });
+  it('does not hold back an officer', () => {
+    expect(mayGoPublic({ ...base, isOfficer: true })).toBe(true);
   });
 });

@@ -557,17 +557,25 @@ export async function accountSignRequests(userId?: string): Promise<SignRequestV
   return rows.map(toView);
 }
 
-/** Member ids with a signed Ethical Pledge (alone or in the listing packet). */
-export async function pledgeSignedMemberIds(): Promise<string[]> {
+/**
+ * Member ids with a signed Ethical Pledge (alone or in the listing packet).
+ * Any version counts. Pass a member id to ask about that one person only.
+ */
+export async function pledgeSignedMemberIds(memberId?: string): Promise<string[]> {
   const rows = await db()
     .selectDistinct({ memberId: signRequests.memberId })
     .from(signRequests)
     .where(
       and(
         eq(signRequests.status, 'signed'),
-        isNotNull(signRequests.memberId),
+        memberId ? eq(signRequests.memberId, memberId) : isNotNull(signRequests.memberId),
         inArray(signRequests.docKind, [PACKET_KIND, 'ethical-pledge']),
       ),
     );
   return rows.map((r) => r.memberId!).filter(Boolean);
+}
+
+/** True when this tradesman has signed the Ethical Pledge, in any version. */
+export async function hasSignedPledge(memberId: string): Promise<boolean> {
+  return (await pledgeSignedMemberIds(memberId)).length > 0;
 }

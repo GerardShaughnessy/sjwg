@@ -86,3 +86,21 @@ export const memberUpdateSchema = memberAdminSchema.omit({ availability: true })
   showContact: z.unknown().transform((): boolean | undefined => undefined),
 });
 export type MemberUpdate = z.output<typeof memberUpdateSchema>;
+
+export const PLEDGE_FIRST_MESSAGE = 'Sign the Ethical Pledge first, then you can show your listing.';
+
+/**
+ * Whether a save from My listing may leave the entry public. Turning it
+ * private, or keeping an entry that is already public, is always fine. Going
+ * public needs a signed Ethical Pledge (any version). Officers can publish any
+ * entry from the officer form, so their own save is not held back here.
+ */
+export function mayGoPublic(o: {
+  wasPublic: boolean;
+  wantsPublic: boolean;
+  isOfficer: boolean;
+  pledgeSigned: boolean;
+}): boolean {
+  if (!o.wantsPublic || o.wasPublic || o.isOfficer) return true;
+  return o.pledgeSigned;
+}
