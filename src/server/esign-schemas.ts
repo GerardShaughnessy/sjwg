@@ -1,4 +1,5 @@
 import { z } from 'astro/zod';
+import { guildToday } from '@/lib/insurance';
 import { isEmail } from '@/lib/validate';
 import { isSignDocKind } from '@/config/documents';
 import { MEMBER_DOC_KINDS } from './documents';
@@ -45,10 +46,27 @@ export const documentReviewSchema = z.object({
 });
 
 /** The text fields sent with a document upload. */
-export const documentUploadSchema = z.object({
-  kind: z.enum(Object.keys(MEMBER_DOC_KINDS) as [keyof typeof MEMBER_DOC_KINDS], {
-    message: 'Pick what kind of document this is.',
-  }),
-  expiresOn: z.union([isoDate, z.literal('')]).optional(),
-  memberId: z.string().uuid().optional(),
-});
+export const documentUploadSchema = z
+  .object({
+    kind: z.enum(Object.keys(MEMBER_DOC_KINDS) as [keyof typeof MEMBER_DOC_KINDS], {
+      message: 'Pick what kind of document this is.',
+    }),
+    expiresOn: z.union([isoDate, z.literal('')]).optional(),
+    memberId: z.string().uuid().optional(),
+  })
+  .superRefine((v, ctx) => {
+    // Proof of insurance earns the Insured badge only while the policy is in force.
+    if (v.kind !== 'insurance') return;
+    if (!v.expiresOn)
+      ctx.addIssue({
+        code: 'custom',
+        path: ['expiresOn'],
+        message: 'Add the date the policy expires.',
+      });
+    else if (v.expiresOn < guildToday())
+      ctx.addIssue({
+        code: 'custom',
+        path: ['expiresOn'],
+        message: 'That policy has expired. Upload your current one.',
+      });
+  });

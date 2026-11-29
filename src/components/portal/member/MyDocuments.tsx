@@ -4,6 +4,13 @@ import { docs, signing, type MemberDoc } from '@/lib/api-docs';
 import { useResource } from '@/lib/hooks';
 import { formatShortDate } from '@/lib/events';
 import {
+  guildToday,
+  INSURANCE_LABEL,
+  INSURANCE_STATUS_LABEL,
+  insuranceStatus,
+  isInsured,
+} from '@/lib/insurance';
+import {
   btnMuted,
   btnPrimary,
   btnQuiet,
@@ -20,11 +27,13 @@ export const DOC_KIND_OPTIONS = [
   { value: 'baptism', label: 'Baptism certificate' },
   { value: 'confirmation', label: 'Confirmation certificate' },
   { value: 'license', label: 'Trade license' },
-  { value: 'insurance', label: 'Proof of insurance' },
+  { value: 'insurance', label: INSURANCE_LABEL },
   { value: 'w9', label: 'W-9' },
   { value: 'other', label: 'Other' },
 ] as const;
 const EXPIRING = new Set(['license', 'insurance']);
+/** Insurance has its own slot above, so the general form leaves it out. */
+const GENERAL_KINDS = DOC_KIND_OPTIONS.filter((o) => o.value !== 'insurance');
 
 /** "Jun 30, 2027" from a plain date, without a time zone shift. */
 export function formatDay(d: string): string {
@@ -48,6 +57,27 @@ export function StatusTag({ status }: { status: MemberDoc['status'] }) {
   return (
     <span className={`border-2 px-2 py-0.5 text-[0.85rem] font-semibold ${cls}`}>{label}</span>
   );
+}
+
+/** Waiting for review, Approved, Not approved, or Expired: the insurance slot's words. */
+export function InsuranceTag({ doc }: { doc: Pick<MemberDoc, 'kind' | 'status' | 'expiresOn'> }) {
+  const st = insuranceStatus(doc, guildToday());
+  const cls = {
+    pending: 'border-mortar text-ash',
+    approved: 'border-charcoal bg-charcoal text-stone',
+    rejected: 'border-brick text-brick',
+    expired: 'border-brick text-brick',
+  }[st];
+  return (
+    <span className={`border-2 px-2 py-0.5 text-[0.85rem] font-semibold ${cls}`}>
+      {INSURANCE_STATUS_LABEL[st]}
+    </span>
+  );
+}
+
+/** The right tag for any document: insurance uses its own four words. */
+export function DocTag({ doc }: { doc: MemberDoc }) {
+  return doc.kind === 'insurance' ? <InsuranceTag doc={doc} /> : <StatusTag status={doc.status} />;
 }
 
 /**
@@ -170,16 +200,18 @@ export default function MyDocuments({ session }: { session: Session }) {
         )}
       </section>
 
+      <InsuranceSlot documents={list.data?.documents ?? null} />
+
       <form onSubmit={upload} className="flex max-w-[48ch] flex-col gap-5" noValidate>
         <h2 className="text-h2 font-serif">My documents</h2>
         <p className="text-ash text-[0.95rem] leading-relaxed">
           To be listed in the directory, the Guild needs proof of your Baptism and Confirmation, and
-          any license and insurance your trade requires. Only Guild officers can see these files.
-          Use a PDF or a photo, up to 4 MB.
+          any license your trade requires. Only Guild officers can see these files. Use a PDF or a
+          photo, up to 4 MB.
         </p>
         <Labeled label="What is it?" error={fields.kind}>
           <select value={kind} onChange={(e) => setKind(e.target.value)} className={inputCls}>
-            {DOC_KIND_OPTIONS.map((o) => (
+            {GENERAL_KINDS.map((o) => (
               <option key={o.value} value={o.value}>
                 {o.label}
               </option>
@@ -230,7 +262,7 @@ export default function MyDocuments({ session }: { session: Session }) {
             <li key={d.id} className="border-mortar flex flex-col gap-1 border-b pb-3">
               <div className="flex flex-wrap items-center gap-3">
                 <span className="font-semibold">{d.kindLabel}</span>
-                <StatusTag status={d.status} />
+                <DocTag doc={d} />
               </div>
               <div className="text-ash flex flex-wrap gap-x-4 text-[0.9rem]">
                 <a href={d.fileUrl} target="_blank" rel="noopener" className="underline">
@@ -252,5 +284,112 @@ export default function MyDocuments({ session }: { session: Session }) {
         </ul>
       </section>
     </div>
+  );
+}
+
+/**
+ * Proof of general liability insurance, in its own slot: the current status,
+ * and an upload that asks for the policy expiration date. A site Admin
+ * reviews it; once approved and unexpired, the listing shows Insured.
+ */
+function InsuranceSlot({ documents }: { documents: MemberDoc[] | null }) {
+  const [expiresOn, setExpiresOn] = useState('');
+  const [file, setFile] = useState<File | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [fields, setFields] = useState<Record<string, string>>({});
+  const [error, setError] = useState('');
+  const [status, setStatus] = useState('');
+  const [pending, setPending] = useState(false);
+
+  const today = guildToday();
+  const mine = (documents ?? []).filter((d) => d.kind === 'insurance');
+  // Show the copy that counts: an approved, unexpired one first, else the newest.
+  const current =
+    mine.find((d) => insuranceStatus(d, today) === 'approved' && d.expiresOn) ?? mine[0] ?? null;
+  const insured = isInsured(mine, today);
+
+  async function upload(e: React.FormEvent) {
+    e.preventDefault();
+    setError('');
+    setStatus('');
+    const bad: Record<string, string> = {};
+    if (!file) bad.file = 'Choose a file to upload.';
+    if (!expiresOn) bad.expiresOn = 'Add the date the policy expires.';
+    setFields(bad);
+    if (!file || !expiresOn) return;
+    setPending(true);
+    try {
+      await docs.upload({ file, kind: 'insurance', expiresOn });
+      setStatus(`Uploaded ${file.name}. A Guild Admin will review it.`);
+      setFile(null);
+      setExpiresOn('');
+      if (fileRef.current) fileRef.current.value = '';
+    } catch (err) {
+      setFields((err as { fields?: Record<string, string> }).fields ?? {});
+      setError(msg(err, 'Could not upload that file.'));
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <section className="flex max-w-[48ch] flex-col gap-4" aria-labelledby="insurance-slot">
+      <h2 id="insurance-slot" className="text-h2 font-serif">
+        {INSURANCE_LABEL}
+      </h2>
+      <p className="text-ash text-[0.95rem] leading-relaxed">
+        Upload your current certificate or declarations page. A Guild Admin reviews it. While it is
+        approved and not expired, your directory listing shows an Insured badge. Only Guild officers
+        can open the file.
+      </p>
+      {documents === null ? null : current ? (
+        <div className="border-mortar flex flex-col gap-1 border-l-4 py-1 pl-4">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="font-semibold">Status</span>
+            <InsuranceTag doc={current} />
+            {insured && <span className="text-[0.9rem]">Your listing shows Insured.</span>}
+          </div>
+          <div className="text-ash flex flex-wrap gap-x-4 text-[0.9rem]">
+            <span>{current.filename}</span>
+            {current.expiresOn && <span>Expires {formatDay(current.expiresOn)}</span>}
+          </div>
+          {current.note && <p className="text-[0.95rem]">Note from the Guild: {current.note}</p>}
+        </div>
+      ) : (
+        <p className="text-[0.95rem]">Nothing uploaded yet.</p>
+      )}
+      <form onSubmit={upload} className="flex flex-col gap-4" noValidate>
+        <Labeled
+          label="Policy expires on"
+          hint="The expiration date printed on the policy."
+          error={fields.expiresOn}
+        >
+          <input
+            type="date"
+            value={expiresOn}
+            min={today}
+            onChange={(e) => setExpiresOn(e.target.value)}
+            className={inputCls}
+            required
+          />
+        </Labeled>
+        <Labeled label="File" error={fields.file}>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="application/pdf,image/jpeg,image/png,image/webp,image/heic"
+            onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+            className="font-sans"
+          />
+        </Labeled>
+        {error && <ErrorStrip>{error}</ErrorStrip>}
+        {status && <Status>{status}</Status>}
+        <div>
+          <button type="submit" className={btnPrimary} disabled={pending}>
+            {pending ? 'Uploading.' : current ? 'Upload a new policy' : 'Upload proof of insurance'}
+          </button>
+        </div>
+      </form>
+    </section>
   );
 }

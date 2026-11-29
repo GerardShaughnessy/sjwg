@@ -170,8 +170,17 @@ describe('sign endpoint validation', () => {
         .success,
     ).toBe(false);
     expect(
-      documentUploadSchema.safeParse({ kind: 'insurance', expiresOn: '2027-06-30' }).success,
+      documentUploadSchema.safeParse({ kind: 'insurance', expiresOn: '2099-06-30' }).success,
     ).toBe(true);
+    // Proof of insurance needs a policy date that has not passed.
+    expect(documentUploadSchema.safeParse({ kind: 'insurance' }).success).toBe(false);
+    expect(documentUploadSchema.safeParse({ kind: 'insurance', expiresOn: '' }).success).toBe(
+      false,
+    );
+    expect(
+      documentUploadSchema.safeParse({ kind: 'insurance', expiresOn: '2020-01-01' }).success,
+    ).toBe(false);
+    expect(documentUploadSchema.safeParse({ kind: 'license' }).success).toBe(true);
     expect(documentUploadSchema.safeParse({ kind: 'passport' }).success).toBe(false);
     expect(documentReviewSchema.safeParse({ status: 'verified', expiresOn: null }).success).toBe(
       true,

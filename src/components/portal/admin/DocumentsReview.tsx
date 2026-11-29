@@ -2,11 +2,16 @@ import { useMemo, useState } from 'react';
 import { docs, type MemberDoc } from '@/lib/api-docs';
 import { useResource } from '@/lib/hooks';
 import { formatShortDate } from '@/lib/events';
-import { formatDay, StatusTag } from '../member/MyDocuments';
+import { DocTag, formatDay } from '../member/MyDocuments';
+import { useSession } from '../session-context';
 import { btnQuiet, btnSecondary, ErrorStrip, inputCls, Loading, msg, Status } from '../ui';
 
-type Filter = 'pending' | 'expiring' | 'all';
+type Filter = 'pending' | 'insurance' | 'expiring' | 'all';
 const DAY = 24 * 3600 * 1000;
+
+/** Proof of insurance waiting for a site Admin. */
+export const isPendingInsurance = (d: Pick<MemberDoc, 'kind' | 'status'>) =>
+  d.kind === 'insurance' && d.status === 'pending';
 
 function expiringSoon(d: MemberDoc, now = Date.now()): boolean {
   if (!d.expiresOn || d.status === 'rejected') return false;
@@ -41,7 +46,13 @@ export default function DocumentsReview() {
       .map((m) => {
         const all = byMember.get(m.id) ?? [];
         const shown = all.filter((d) =>
-          filter === 'all' ? true : filter === 'pending' ? d.status === 'pending' : expiringSoon(d),
+          filter === 'all'
+            ? true
+            : filter === 'pending'
+              ? d.status === 'pending'
+              : filter === 'insurance'
+                ? isPendingInsurance(d)
+                : expiringSoon(d),
         );
         const verified = (k: string) =>
           all.some(
@@ -64,6 +75,7 @@ export default function DocumentsReview() {
         filter === 'all' ? g.all.length > 0 || g.checklist[0].ok : g.shown.length > 0,
       );
   }, [data, filter]);
+  const pendingInsurance = (data?.documents ?? []).filter(isPendingInsurance).length;
 
   async function review(d: MemberDoc, patch: Parameters<typeof docs.review>[1], what: string) {
     setActionError('');
@@ -89,12 +101,15 @@ export default function DocumentsReview() {
       <h2 className="text-h2 font-serif">Tradesman documents</h2>
       <p className="text-ash max-w-[65ch] text-[0.95rem]">
         Proof of Baptism and Confirmation, licenses, and insurance. These are private: only officers
-        and the tradesman can open them. Expired documents do not count toward the checklist.
+        and the tradesman can open them. Expired documents do not count toward the checklist. Only a
+        site Admin can approve or reject proof of insurance, since it earns the public Insured
+        badge.
       </p>
       <div role="radiogroup" aria-label="Show" className="flex flex-wrap gap-2">
         {(
           [
             ['pending', 'Waiting for review'],
+            ['insurance', `Insurance to review (${pendingInsurance})`],
             ['expiring', 'Expiring within 30 days'],
             ['all', 'All'],
           ] as const
@@ -119,9 +134,11 @@ export default function DocumentsReview() {
         <p className="text-ash">
           {filter === 'pending'
             ? 'Nothing is waiting for review.'
-            : filter === 'expiring'
-              ? 'Nothing expires in the next 30 days.'
-              : 'No documents yet.'}
+            : filter === 'insurance'
+              ? 'No proof of insurance is waiting for review.'
+              : filter === 'expiring'
+                ? 'Nothing expires in the next 30 days.'
+                : 'No documents yet.'}
         </p>
       )}
 
@@ -169,11 +186,14 @@ export function DocRow({
   const [note, setNote] = useState(d.note);
   const [expiresOn, setExpiresOn] = useState(d.expiresOn ?? '');
   const soon = expiringSoon(d);
+  const session = useSession();
+  // The server enforces this too: proof of insurance is the site Admins' to review.
+  const adminOnly = d.kind === 'insurance' && !session?.siteAdmin;
   return (
     <li className="bg-paper border-mortar flex flex-col gap-3 border-2 p-4">
       <div className="flex flex-wrap items-center gap-3">
         <span className="font-semibold">{d.kindLabel}</span>
-        <StatusTag status={d.status} />
+        <DocTag doc={d} />
         {soon && d.expiresOn && (
           <span className="text-brick text-[0.9rem] font-semibold">
             {Date.parse(`${d.expiresOn}T23:59:59Z`) < Date.now() ? 'Expired' : 'Expires'}{' '}
@@ -203,54 +223,105 @@ export function DocRow({
             maxLength={500}
           />
         </label>
-        <label className="flex flex-col gap-1">
-          <span className="text-[0.9rem] font-semibold">Expires on</span>
-          <input
-            type="date"
-            value={expiresOn}
-            onChange={(e) => setExpiresOn(e.target.value)}
-            className={inputCls}
-          />
-        </label>
+        {adminOnly ? (
+          <p className="text-[0.9rem]">
+            <span className="font-semibold">Expires on</span>{' '}
+            {d.expiresOn ? formatDay(d.expiresOn) : 'not given'}
+          </p>
+        ) : (
+          <label className="flex flex-col gap-1">
+            <span className="text-[0.9rem] font-semibold">Expires on</span>
+            <input
+              type="date"
+              value={expiresOn}
+              onChange={(e) => setExpiresOn(e.target.value)}
+              className={inputCls}
+            />
+          </label>
+        )}
       </div>
-      <div className="flex flex-wrap items-center gap-3">
-        <button
-          type="button"
-          className={btnSecondary}
-          onClick={() =>
-            onReview(d, { status: 'verified', note, expiresOn: expiresOn || null }, 'Verified')
-          }
-        >
-          Mark verified
-        </button>
-        <button
-          type="button"
-          className={btnSecondary}
-          onClick={() => {
-            if (!note.trim()) {
-              window.alert('Add a note so the tradesman knows what to fix.');
-              return;
-            }
-            void onReview(
-              d,
-              { status: 'rejected', note, expiresOn: expiresOn || null },
-              'Not accepted',
-            );
-          }}
-        >
-          Reject
-        </button>
-        <button
-          type="button"
-          className={btnQuiet}
-          onClick={() => onReview(d, { note, expiresOn: expiresOn || null }, 'Saved')}
-        >
-          Save note and date
-        </button>
-        <button type="button" className={btnQuiet} onClick={() => onRemove(d)}>
-          Delete
-        </button>
-      </div>
+      {adminOnly ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="text-ash text-[0.9rem]">
+            Only a site Admin can approve or reject proof of insurance.
+          </p>
+          <button type="button" className={btnQuiet} onClick={() => onReview(d, { note }, 'Saved')}>
+            Save note
+          </button>
+        </div>
+      ) : (
+        <ReviewButtons
+          d={d}
+          note={note}
+          expiresOn={expiresOn}
+          onReview={onReview}
+          onRemove={onRemove}
+        />
+      )}
     </li>
+  );
+}
+
+function ReviewButtons({
+  d,
+  note,
+  expiresOn,
+  onReview,
+  onRemove,
+}: {
+  d: MemberDoc;
+  note: string;
+  expiresOn: string;
+  onReview: (d: MemberDoc, patch: Parameters<typeof docs.review>[1], what: string) => Promise<void>;
+  onRemove: (d: MemberDoc) => Promise<void>;
+}) {
+  const insurance = d.kind === 'insurance';
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <button
+        type="button"
+        className={btnSecondary}
+        onClick={() => {
+          if (insurance && !expiresOn) {
+            window.alert('Add the policy expiration date before approving.');
+            return;
+          }
+          void onReview(
+            d,
+            { status: 'verified', note, expiresOn: expiresOn || null },
+            insurance ? 'Approved' : 'Verified',
+          );
+        }}
+      >
+        {insurance ? 'Approve' : 'Mark verified'}
+      </button>
+      <button
+        type="button"
+        className={btnSecondary}
+        onClick={() => {
+          if (!note.trim()) {
+            window.alert('Add a note so the tradesman knows what to fix.');
+            return;
+          }
+          void onReview(
+            d,
+            { status: 'rejected', note, expiresOn: expiresOn || null },
+            insurance ? 'Not approved' : 'Not accepted',
+          );
+        }}
+      >
+        {insurance ? 'Not approved' : 'Reject'}
+      </button>
+      <button
+        type="button"
+        className={btnQuiet}
+        onClick={() => onReview(d, { note, expiresOn: expiresOn || null }, 'Saved')}
+      >
+        Save note and date
+      </button>
+      <button type="button" className={btnQuiet} onClick={() => onRemove(d)}>
+        Delete
+      </button>
+    </div>
   );
 }

@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { APIContext } from 'astro';
 import { HttpError, requireRole, requireSiteAdmin } from './http';
-import { assertCanInvite, assertUserPatchAllowed } from './permissions';
+import {
+  assertCanDeleteDoc,
+  assertCanInvite,
+  assertCanReviewDoc,
+  assertUserPatchAllowed,
+} from './permissions';
 import {
   portalNameFor,
   roleLabelFor,
@@ -138,5 +143,48 @@ describe('sessions', () => {
     expect(
       roleLabelFor({ role: 'admin', siteAdmin: false, title: 'Treasurer', director: true }),
     ).toBe('Treasurer');
+  });
+});
+
+describe('proof of insurance is reviewed by site Admins only', () => {
+  const insurance = { kind: 'insurance', expiresOn: '2027-06-30' };
+  const license = { kind: 'license', expiresOn: null };
+
+  it('an officer who is not the Admin cannot approve or reject insurance', () => {
+    expect(status(() => assertCanReviewDoc(OFFICER, insurance, { status: 'verified' }))).toBe(403);
+    expect(status(() => assertCanReviewDoc(OFFICER, insurance, { status: 'rejected' }))).toBe(403);
+    expect(status(() => assertCanReviewDoc(OFFICER, insurance, { expiresOn: '2030-01-01' }))).toBe(
+      403,
+    );
+    // An officer can still leave a note.
+    expect(status(() => assertCanReviewDoc(OFFICER, insurance, { note: 'Looks fine' }))).toBeNull();
+  });
+
+  it('the site Admin can approve or reject insurance', () => {
+    expect(status(() => assertCanReviewDoc(ADMIN, insurance, { status: 'verified' }))).toBeNull();
+    expect(status(() => assertCanReviewDoc(ADMIN, insurance, { status: 'rejected' }))).toBeNull();
+  });
+
+  it('approving insurance needs an expiration date', () => {
+    const undated = { kind: 'insurance', expiresOn: null };
+    expect(status(() => assertCanReviewDoc(ADMIN, undated, { status: 'verified' }))).toBe(400);
+    expect(
+      status(() =>
+        assertCanReviewDoc(ADMIN, undated, { status: 'verified', expiresOn: '2027-01-01' }),
+      ),
+    ).toBeNull();
+    expect(
+      status(() => assertCanReviewDoc(ADMIN, insurance, { status: 'verified', expiresOn: null })),
+    ).toBe(400);
+  });
+
+  it('any officer still reviews other documents', () => {
+    expect(status(() => assertCanReviewDoc(OFFICER, license, { status: 'verified' }))).toBeNull();
+  });
+
+  it('only the site Admin deletes insurance as an officer', () => {
+    expect(status(() => assertCanDeleteDoc(OFFICER, insurance))).toBe(403);
+    expect(status(() => assertCanDeleteDoc(ADMIN, insurance))).toBeNull();
+    expect(status(() => assertCanDeleteDoc(OFFICER, license))).toBeNull();
   });
 });

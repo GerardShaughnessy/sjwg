@@ -21,11 +21,15 @@ export const PARISH_WEBSITE = 'https://smov.info';
 export const DONATE_URL = '/donate#give';
 
 /**
- * Giving levels, in cents. Used by the donate page, the give form, the
- * Stripe checkout route, receipts, and the giving_tiers seed. The benefits
- * are quid pro quo goods and services: an accountant must set their fair
- * market value (giving_tiers.fmv_cents) before formal receipts go out for
- * these levels. See DONOR-SYSTEM-OPTIONS.md.
+ * Giving levels, in cents. The one list behind the donate page, the give
+ * form, the Stripe checkout route, receipts, and the giving_tiers seed.
+ *
+ * `goodsOrServices` is true when a level gives the donor something of value
+ * (a book or a handmade token). Those are quid pro quo gifts: an accountant
+ * must set their fair market value (giving_tiers.fmv_cents) before formal
+ * receipts go out. A level whose only benefit is prayer or recognition gives
+ * no goods or services, so its receipt goes out in full right away. No level
+ * offers labor, repairs, or other services. See DONOR-SYSTEM-OPTIONS.md.
  */
 export const GIVING_LEVELS = [
   {
@@ -33,12 +37,12 @@ export const GIVING_LEVELS = [
     name: 'Master',
     minCents: 2_000_000,
     amount: '$20,000 and up',
+    goodsOrServices: true,
     benefits: [
-      'Personally named, with a special intention, during our Masses and Holy Hours.',
-      'A copy of Fr. Donald Calloway\u2019s Consecration to St. Joseph.',
-      'A hand-crafted wooden crucifix and a customized rosary made by Guild members.',
-      'One pro bono small repair under $600 at your home, and up to five hours of pro bono plumbing inspection, diagnosis, or consultation.',
-      'A paid, all-inclusive invitation to the annual retreat, and invitations to all public Guild events.',
+      'Named, with a special intention, at our Masses and holy hours.',
+      'A copy of Fr. Calloway\u2019s Consecration to St. Joseph.',
+      'A handmade token of thanks from Guild tradesmen; your receipt states its value.',
+      'Invitations to all public Guild events.',
     ],
   },
   {
@@ -46,12 +50,12 @@ export const GIVING_LEVELS = [
     name: 'Foreman',
     minCents: 500_000,
     amount: '$5,000 and up',
+    goodsOrServices: true,
     benefits: [
-      'Personally named, with a special intention, during our Masses and Holy Hours.',
+      'Named, with a special intention, at our Masses and holy hours.',
       'A copy of Consecration to St. Joseph.',
-      'A hand-crafted wooden key holder made by a Guild member.',
-      'One pro bono small repair under $200 at your home, and up to two hours of pro bono plumbing inspection, diagnosis, or consultation.',
-      'An invitation to the annual retreat, and to all public Guild events.',
+      'A handmade token of thanks from Guild tradesmen; your receipt states its value.',
+      'Invitations to all public Guild events.',
     ],
   },
   {
@@ -59,10 +63,10 @@ export const GIVING_LEVELS = [
     name: 'Journeyman',
     minCents: 100_000,
     amount: '$1,000 and up',
+    goodsOrServices: true,
     benefits: [
-      'Personally named, with a special intention, during our Masses and Holy Hours.',
+      'Named, with a special intention, at our Masses and holy hours.',
       'A copy of Consecration to St. Joseph.',
-      'A hand-crafted wooden key holder made by a Guild member.',
       'Invitations to all public Guild events.',
     ],
   },
@@ -71,8 +75,9 @@ export const GIVING_LEVELS = [
     name: 'Apprentice',
     minCents: 50_000,
     amount: '$500 and up',
+    goodsOrServices: true,
     benefits: [
-      'Personally named, with a special intention, during our Masses and Holy Hours.',
+      'Named, with a special intention, at our Masses and holy hours.',
       'A copy of Consecration to St. Joseph.',
     ],
   },
@@ -81,7 +86,8 @@ export const GIVING_LEVELS = [
     name: 'Pre-apprentice',
     minCents: 2_500,
     amount: '$25 and up',
-    benefits: ['Personally named in the prayer intentions at our Masses and Holy Hours.'],
+    goodsOrServices: false,
+    benefits: ['Named in the prayer intentions at our Masses and holy hours.'],
   },
 ] as const;
 

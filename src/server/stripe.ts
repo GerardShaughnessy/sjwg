@@ -5,7 +5,7 @@ import { donations, givingTiers, stripeEvents } from './db/schema';
 import { upsertDonor } from './db/queries/donations';
 import { env, requireEnv, siteUrl } from './env';
 import { HttpError } from './http';
-import { decideReceipt, tierForAmount } from './receipts';
+import { decideReceipt, tierForAmount, tierForReceipt } from './receipts';
 import { sendEmail } from './email/send';
 import {
   donationAcknowledgment,
@@ -275,12 +275,8 @@ async function recordGift(g: GiftInput): Promise<boolean> {
     ? ((await d.select().from(givingTiers).where(eq(givingTiers.key, g.tierKey)).limit(1))[0] ??
       null)
     : null;
-  const decision = decideReceipt(
-    g.amountCents,
-    tier
-      ? { key: tier.key, name: tier.name, benefits: tier.benefits, fmvCents: tier.fmvCents }
-      : null,
-  );
+  const receiptTier = tierForReceipt(g.tierKey, tier);
+  const decision = decideReceipt(g.amountCents, receiptTier);
   let row;
   try {
     [row] = await d
@@ -321,13 +317,13 @@ async function recordGift(g: GiftInput): Promise<boolean> {
             fmvCents: decision.fmvCents,
             deductibleCents: decision.deductibleCents,
             benefits: decision.benefits,
-            tierName: tier?.name ?? null,
+            tierName: receiptTier?.name ?? null,
           })
         : donationThankYou({
             donorName: g.donorName,
             amountCents: g.amountCents,
             recurring: g.recurring,
-            tierName: tier?.name ?? null,
+            tierName: receiptTier?.name ?? null,
           });
     const res = await sendEmail({
       to: g.donorEmail,

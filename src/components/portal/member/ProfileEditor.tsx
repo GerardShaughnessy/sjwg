@@ -32,12 +32,14 @@ export default function ProfileEditor({ areas }: { areas: string[] }) {
   const [pending, setPending] = useState(false);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<ContactErrors>({});
+  const [insured, setInsured] = useState(false);
 
   useEffect(() => {
     me.get()
-      .then(({ member }) => {
+      .then(({ member, insured }) => {
         const m = member as MeMember | null;
         setMember(m);
+        setInsured(Boolean(insured));
         if (m)
           setDraft({
             name: m.name,
@@ -311,8 +313,15 @@ export default function ProfileEditor({ areas }: { areas: string[] }) {
             <MemberCard
               member={preview}
               contact={draft.showContact ? { phone: myPhone, email: myEmail } : null}
+              insured={insured}
             />
           </div>
+          {!insured && (
+            <p className="text-ash mt-2 font-sans text-[0.85rem]">
+              Your listing shows an Insured badge once a Guild Admin approves your proof of general
+              liability insurance, until the policy expires.
+            </p>
+          )}
           <div className="mt-4 flex flex-wrap items-center gap-4 font-sans">
             <label className="border-charcoal hover:bg-charcoal hover:text-stone cursor-pointer border-2 px-4 py-2 font-semibold">
               {photoBusy ? 'Working' : member.photo ? 'Replace your photo' : 'Add your photo'}

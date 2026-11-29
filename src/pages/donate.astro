@@ -8,7 +8,7 @@ import GiveForm from '@/components/donate/GiveForm';
 
 // Built at deploy time: the give form appears once DONATIONS_LIVE is true and Stripe keys exist.
 const live = (import.meta.env.DONATIONS_LIVE ?? process.env.DONATIONS_LIVE) === 'true';
-import { DONATE_URL } from '@/config/site';
+import { DONATE_URL, GIVING_LEVELS } from '@/config/site';
 
 const uses = [
   {
@@ -29,50 +29,7 @@ const uses = [
   },
 ];
 
-const tiers = [
-  {
-    name: 'Master',
-    amount: '$20,000 and up',
-    benefits: [
-      'Named, with a special intention, at our Masses and holy hours.',
-      'A copy of Fr. Calloway’s Consecration to St. Joseph.',
-      'A handmade token of thanks from Guild tradesmen; your receipt states its value.',
-      'Invitations to all public Guild events.',
-    ],
-  },
-  {
-    name: 'Foreman',
-    amount: '$5,000 and up',
-    benefits: [
-      'Named, with a special intention, at our Masses and holy hours.',
-      'A copy of Consecration to St. Joseph.',
-      'A handmade token of thanks from Guild tradesmen; your receipt states its value.',
-      'Invitations to all public Guild events.',
-    ],
-  },
-  {
-    name: 'Journeyman',
-    amount: '$1,000 and up',
-    benefits: [
-      'Named, with a special intention, at our Masses and holy hours.',
-      'A copy of Consecration to St. Joseph.',
-      'Invitations to all public Guild events.',
-    ],
-  },
-  {
-    name: 'Apprentice',
-    amount: '$500 and up',
-    benefits: [
-      'Named, with a special intention, at our Masses and holy hours.',
-      'A copy of Consecration to St. Joseph.',
-    ],
-  },
-  {
-    name: 'Pre-apprentice',
-    amount: '$25 and up',
-    benefits: ['Named in the prayer intentions at our Masses and holy hours.'],
-  },
-];
+const tiers = GIVING_LEVELS;
 const giveHref = DONATE_URL;
 ---
 
@@ -104,8 +61,7 @@ const giveHref = DONATE_URL;
           Where a Gift Goes
         </h2>
         <p class="mt-4 max-w-[44ch] leading-relaxed">
-          The Guild's first-year funding goal is $60,000, allocated to four
-          lines of work.
+          The Guild's first-year funding goal is $60,000, allocated to four lines of work.
         </p>
       </div>
       <dl class="border-t border-mortar">

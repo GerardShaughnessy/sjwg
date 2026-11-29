@@ -56,7 +56,7 @@ ${gs}
 
 ${taxStatusLine()}
 
-Your gift funds parish repair days, medical costs for underinsured tradesmen, emergency home maintenance for families with no one else to call, and training for men entering the trades. Your name and prayer intentions are offered at our Guild holy hours, on request.`;
+Your gift funds parish repair days, medical costs for underinsured tradesmen, emergency home maintenance for families with no one else to call, and training for people entering the trades. Your name and prayer intentions are offered at our Guild holy hours, on request.`;
   const footer = `${org}. ${PARISH_NAME}, ${PARISH_CITY}.`;
   return {
     subject: `Receipt for your gift to ${SITE_NAME}`,
@@ -80,7 +80,7 @@ export function donationThankYou(o: {
 
 Thank you. ${legalName()} received your ${o.recurring ? 'monthly ' : ''}gift of ${dollars(o.amountCents)}${o.tierName ? ` at the ${o.tierName} level` : ''}.
 
-Because this level includes things made by Guild members and work done at your home, your formal tax receipt will state their value. A Guild officer will send it to you separately.
+Because this level includes a gift in return, such as a book or a handmade token of thanks, your formal tax receipt will state its value. A Guild officer will send it to you separately.
 
 Your name and prayer intentions are offered at our Guild holy hours, on request.`;
   return {

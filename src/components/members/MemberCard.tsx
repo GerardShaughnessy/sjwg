@@ -1,4 +1,5 @@
 import type { Member } from '@/lib/types';
+import { INSURED_BADGE, INSURED_HINT } from '@/lib/insurance';
 
 /** Phone and email a tradesman chose to show to visitors who affirmed the directory terms. */
 export type MemberContact = { phone: string; email: string };
@@ -21,12 +22,15 @@ export default function MemberCard({
   compact = false,
   headingLevel = 3,
   contact = null,
+  insured = false,
 }: {
   member: Member;
   compact?: boolean;
   headingLevel?: 2 | 3;
   /** Only passed in the gated directory, and only for tradesmen who opted in. */
   contact?: MemberContact | null;
+  /** Approved, unexpired proof of general liability insurance. A yes or no, never the document. */
+  insured?: boolean;
 }) {
   const Heading = headingLevel === 2 ? 'h2' : 'h3';
   const linkCls =
@@ -67,6 +71,7 @@ export default function MemberCard({
             {member.name}
           </Heading>
           <p className="text-brick font-sans text-[0.95rem] font-semibold">{member.trade}</p>
+          {insured && <InsuredBadge />}
         </div>
         {(member.areas.length > 0 || member.yearsInTrade > 0) && (
           <p className="text-ash mt-1 font-sans text-[0.95rem]">
@@ -112,5 +117,21 @@ export default function MemberCard({
         </div>
       </div>
     </article>
+  );
+}
+
+/** The "Insured" mark: the word is visible, the hint is spoken and shown on hover. */
+export function InsuredBadge() {
+  return (
+    <span
+      className="border-charcoal text-charcoal inline-flex items-center gap-1 self-center border px-2 py-0.5 font-sans text-[0.8rem] font-semibold"
+      title={INSURED_HINT}
+    >
+      <svg aria-hidden="true" viewBox="0 0 16 16" width="12" height="12" fill="currentColor">
+        <path d="M8 1 2 3.5V8c0 3.3 2.6 6.2 6 7 3.4-.8 6-3.7 6-7V3.5L8 1Zm-1 10.2L4.3 8.5l1-1L7 9.2l3.7-3.7 1 1L7 11.2Z" />
+      </svg>
+      {INSURED_BADGE}
+      <span className="sr-only">: {INSURED_HINT}.</span>
+    </span>
   );
 }

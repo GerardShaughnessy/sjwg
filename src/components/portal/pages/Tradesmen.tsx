@@ -3,33 +3,25 @@ import { portal, type TradesmanRow } from '@/lib/api-portal';
 import { docs, signing, type MemberDoc, type SendResult } from '@/lib/api-docs';
 import { useResource } from '@/lib/hooks';
 import { formatShortDate } from '@/lib/events';
-import { DocRow } from '../admin/DocumentsReview';
+import { DocRow, isPendingInsurance } from '../admin/DocumentsReview';
 import { MemberEditById } from '../admin/MembersAdmin';
 import InvitationsPanel, { type InvitePrefill } from '../admin/InvitationsPanel';
 import SigningPanel from '../admin/SigningPanel';
 import DocumentsReview from '../admin/DocumentsReview';
 import MembersAdmin from '../admin/MembersAdmin';
 import { ErrorStrip, Loading, msg, Status } from '../ui';
-import {
-  Badge,
-  Card,
-  Checklist,
-  Dot,
-  pBtn,
-  pBtnQuiet,
-  pLink,
-  SubTabs,
-  type Tone,
-} from '../layout';
+import { Badge, Card, Checklist, Dot, pBtn, pBtnQuiet, pLink, SubTabs, type Tone } from '../layout';
 
-type Filter = 'all' | 'action' | 'listed' | 'unlisted';
+type Filter = 'all' | 'action' | 'insurance' | 'listed' | 'unlisted';
 const FILTERS: [Filter, string][] = [
   ['all', 'All'],
   ['action', 'Needs action'],
+  ['insurance', 'Insurance to review'],
   ['listed', 'Listed'],
   ['unlisted', 'Not listed'],
 ];
 type Sign = TradesmanRow['signRequests'][number];
+const hasPendingInsurance = (t: TradesmanRow) => t.documents.some(isPendingInsurance);
 
 /** The merged People page, with the full older screens one tab over so nothing is lost. */
 export default function TradesmenPage({ areas, initial }: { areas: string[]; initial?: string }) {
@@ -63,11 +55,13 @@ function Roster({ areas }: { areas: string[] }) {
   const shown = all.filter((t) =>
     filter === 'action'
       ? t.needsAction
-      : filter === 'listed'
-        ? t.listed
-        : filter === 'unlisted'
-          ? !t.listed
-          : true,
+      : filter === 'insurance'
+        ? hasPendingInsurance(t)
+        : filter === 'listed'
+          ? t.listed
+          : filter === 'unlisted'
+            ? !t.listed
+            : true,
   );
   const sel = all.find((t) => t.id === selId) ?? shown[0] ?? null;
   // Remember an auto-selected first row, so after an action the same person
@@ -96,7 +90,11 @@ function Roster({ areas }: { areas: string[] }) {
           </button>
         }
       >
-        <div role="group" aria-label="Show" className="mb-3 flex flex-wrap gap-2 font-sans text-[0.85rem]">
+        <div
+          role="group"
+          aria-label="Show"
+          className="mb-3 flex flex-wrap gap-2 font-sans text-[0.85rem]"
+        >
           {FILTERS.map(([f, label]) => (
             <button
               key={f}
@@ -107,6 +105,7 @@ function Roster({ areas }: { areas: string[] }) {
             >
               {label}
               {f === 'action' && data ? ` (${all.filter((t) => t.needsAction).length})` : ''}
+              {f === 'insurance' && data ? ` (${all.filter(hasPendingInsurance).length})` : ''}
             </button>
           ))}
         </div>
@@ -114,7 +113,11 @@ function Roster({ areas }: { areas: string[] }) {
         {loading && !data && <Loading what="tradesmen" />}
         {data && shown.length === 0 && (
           <p className="text-ash font-sans">
-            {filter === 'action' ? 'Nobody needs anything from an officer.' : 'Nobody here yet.'}
+            {filter === 'action'
+              ? 'Nobody needs anything from an officer.'
+              : filter === 'insurance'
+                ? 'No proof of insurance is waiting for a site Admin.'
+                : 'Nobody here yet.'}
           </p>
         )}
         <ul className="-mx-2 flex flex-col font-sans">
@@ -233,7 +236,10 @@ function Detail({
     }, 'Could not send it.');
   const resend = (r: Sign) => {
     if (!window.confirm(`Send ${r.signerName} a new link? The old link will stop working.`)) return;
-    void act(async () => report(await signing.resend(r.id), 'Sent a new link to'), 'Could not re-send.');
+    void act(
+      async () => report(await signing.resend(r.id), 'Sent a new link to'),
+      'Could not re-send.',
+    );
   };
   const voidIt = (r: Sign) => {
     if (!window.confirm(`Void the request to ${r.signerName}? The link will stop working.`)) return;
@@ -270,7 +276,11 @@ function Detail({
       <div className="border-mortar bg-paper flex flex-wrap items-center gap-4 rounded-md border p-5">
         <div className="bg-mortar/60 text-ash flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-sm font-sans text-[0.75rem]">
           {t.photo ? (
-            <img src={t.photo} alt={`Portrait of ${t.name}`} className="h-full w-full object-cover" />
+            <img
+              src={t.photo}
+              alt={`Portrait of ${t.name}`}
+              className="h-full w-full object-cover"
+            />
           ) : (
             'No photo'
           )}
@@ -320,7 +330,11 @@ function Detail({
             <button type="button" className={pLink} onClick={() => copy(link.url)}>
               {copied ? 'Copied' : 'Copy link'}
             </button>
-            <button type="button" className="text-ash font-sans underline" onClick={() => setLink(null)}>
+            <button
+              type="button"
+              className="text-ash font-sans underline"
+              onClick={() => setLink(null)}
+            >
               Hide
             </button>
           </div>

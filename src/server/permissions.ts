@@ -131,3 +131,34 @@ export function dropsAdmin(
 }
 
 export const LAST_ADMIN_MESSAGE = 'The Guild needs an Admin. Make another officer the Admin first.';
+
+/**
+ * Proof of insurance earns the public "Insured" badge, so only a site Admin
+ * may approve or reject it, change its expiration date, or delete it. Other
+ * officers can open it and leave a note. Every other document kind is any
+ * officer's to review.
+ */
+export function assertCanReviewDoc(
+  by: Pick<AppSession, 'role' | 'siteAdmin'>,
+  doc: { kind: string; expiresOn: string | null },
+  patch: { status?: string; note?: string; expiresOn?: string | null },
+): void {
+  if (doc.kind !== 'insurance') return;
+  const isAdmin = by.role === 'admin' && by.siteAdmin;
+  if (!isAdmin && (patch.status !== undefined || patch.expiresOn !== undefined))
+    throw new HttpError(403, 'Only a site Admin can approve or reject proof of insurance.');
+  const expiresOn = patch.expiresOn !== undefined ? patch.expiresOn : doc.expiresOn;
+  if (patch.status === 'verified' && !expiresOn)
+    throw badRequest('Add the policy expiration date before approving.', {
+      expiresOn: 'Add the policy expiration date.',
+    });
+}
+
+/** Deleting an officer-reviewed insurance document would change the badge, so it is the Admin's too. */
+export function assertCanDeleteDoc(
+  by: Pick<AppSession, 'role' | 'siteAdmin'>,
+  doc: { kind: string },
+): void {
+  if (doc.kind === 'insurance' && !(by.role === 'admin' && by.siteAdmin))
+    throw new HttpError(403, 'Only a site Admin can remove proof of insurance.');
+}

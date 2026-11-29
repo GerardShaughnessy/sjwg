@@ -86,3 +86,17 @@ describe('donation receipt tax wording', async () => {
     delete process.env.ORG_TAX_STATUS;
   });
 });
+
+describe('donation thank-you', async () => {
+  const { donationThankYou } = await import('./templates/donation');
+  it("never mentions work done at the donor's home", () => {
+    const e = donationThankYou({
+      donorName: 'Pat',
+      amountCents: 500_000,
+      recurring: false,
+      tierName: 'Foreman',
+    });
+    expect(e.text).not.toMatch(/at your home|repair|labor/i);
+    expect(e.text).toMatch(/formal tax receipt will state its value/);
+  });
+});

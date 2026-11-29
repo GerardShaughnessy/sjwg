@@ -25,7 +25,7 @@ export const MEMBER_DOC_KINDS = {
   baptism: 'Baptism certificate',
   confirmation: 'Confirmation certificate',
   license: 'Trade license',
-  insurance: 'Proof of insurance',
+  insurance: 'Proof of insurance (general liability)',
   w9: 'W-9',
   other: 'Other',
 } as const;

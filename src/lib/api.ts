@@ -239,7 +239,7 @@ export interface ReminderPrefs {
 }
 
 export const me = {
-  get: () => call<{ session: unknown; member: Member | null }>('/api/me'),
+  get: () => call<{ session: unknown; member: Member | null; insured?: boolean }>('/api/me'),
   updateProfile: (
     patch: Omit<Member, 'id' | 'photo' | 'featured'> & {
       public: boolean;

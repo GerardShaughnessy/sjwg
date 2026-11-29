@@ -647,8 +647,8 @@ export default function AidApplicationForm() {
               Guild may contact me to verify it.
             </Checkbox>
             <p className="text-ash max-w-[60ch] font-sans text-[0.95rem] leading-relaxed">
-              We use what you write only to review your request. It stays private, is read only by
-              Guild officers, and is never sold or shared for any other purpose.
+              We use what you write only to review your request. It stays private, is read by Guild
+              officers and board members, and is never sold or shared for any other purpose.
             </p>
             <div
               className="absolute top-auto -left-[9999px] h-px w-px overflow-hidden"

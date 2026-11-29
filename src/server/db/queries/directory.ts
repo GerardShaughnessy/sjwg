@@ -1,7 +1,8 @@
-import { and, eq } from 'drizzle-orm';
+import { and, eq, gte } from 'drizzle-orm';
 import { db } from '../client';
-import { members } from '../schema';
+import { documents, members } from '../schema';
 import { directoryContact } from '@/lib/contact';
+import { guildToday, insuredMemberIds, isInsured } from '@/lib/insurance';
 
 export type DirectoryContact = { phone: string; email: string };
 
@@ -27,4 +28,48 @@ export async function listDirectoryContacts(): Promise<Record<string, DirectoryC
     if (phone || email) out[r.id] = { phone, email };
   }
   return out;
+}
+
+/**
+ * Ids of public tradesmen with approved, unexpired proof of general liability
+ * insurance. Only the yes or no leaves the server: never the document, its
+ * dates, or its file.
+ */
+export async function listInsuredMemberIds(now = new Date()): Promise<string[]> {
+  const today = guildToday(now);
+  const rows = await db()
+    .select({
+      ownerId: documents.ownerId,
+      kind: documents.kind,
+      status: documents.status,
+      expiresOn: documents.expiresOn,
+    })
+    .from(documents)
+    .innerJoin(members, eq(members.id, documents.ownerId))
+    .where(
+      and(
+        eq(documents.ownerType, 'member'),
+        eq(documents.kind, 'insurance'),
+        eq(documents.status, 'verified'),
+        gte(documents.expiresOn, today),
+        eq(members.public, true),
+      ),
+    );
+  return insuredMemberIds(rows, today);
+}
+
+/** Whether one tradesman is insured today, for their own portal listing. */
+export async function isMemberInsured(memberId: string, now = new Date()): Promise<boolean> {
+  const today = guildToday(now);
+  const rows = await db()
+    .select({ kind: documents.kind, status: documents.status, expiresOn: documents.expiresOn })
+    .from(documents)
+    .where(
+      and(
+        eq(documents.ownerType, 'member'),
+        eq(documents.ownerId, memberId),
+        eq(documents.kind, 'insurance'),
+      ),
+    );
+  return isInsured(rows, today);
 }

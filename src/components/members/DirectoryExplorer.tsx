@@ -16,6 +16,8 @@ interface Props {
    * directory passes this; it never comes from the content collection.
    */
   contacts?: Record<string, MemberContact>;
+  /** Ids of tradesmen with approved, unexpired proof of insurance. Only the yes or no. */
+  insured?: string[];
 }
 
 function readUrl(trades: string[], areas: string[]): Filters {
@@ -46,7 +48,14 @@ function writeUrl(f: Filters) {
  * Client-side filter and sort. The full roster is server-rendered, then the
  * query string is applied after mount so hydration never mismatches.
  */
-export default function DirectoryExplorer({ members, trades, areas, contacts = {} }: Props) {
+export default function DirectoryExplorer({
+  members,
+  trades,
+  areas,
+  contacts = {},
+  insured = [],
+}: Props) {
+  const insuredSet = new Set(insured);
   const [f, setF] = useState<Filters>(DEFAULTS);
   const [ready, setReady] = useState(false);
   /* Random order, shuffled on each visit after mount (Directory Policy: no ranking). */
@@ -149,7 +158,13 @@ export default function DirectoryExplorer({ members, trades, areas, contacts = {
       {results.length > 0 ? (
         <div className="border-mortar mt-4 border-b">
           {results.map((m) => (
-            <MemberCard key={m.id} member={m} headingLevel={2} contact={contacts[m.id] ?? null} />
+            <MemberCard
+              key={m.id}
+              member={m}
+              headingLevel={2}
+              contact={contacts[m.id] ?? null}
+              insured={insuredSet.has(m.id)}
+            />
           ))}
         </div>
       ) : (

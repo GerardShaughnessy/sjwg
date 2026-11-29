@@ -84,7 +84,7 @@ ${AID_LIMITED_FUNDS}
 
 The Guild does not employ tradesmen. When we help with a project, we may pay a tradesman or supplier on your behalf.
 
-What you sent stays private. Only Guild officers read it, only to review your request, and it is never sold.
+What you sent stays private. Guild officers and board members read it, only to review your request, and it is never sold.
 How urgent you said it is: ${AID_URGENCY_LABEL[a.urgency] ?? a.urgency}
 Documents received: ${a.fileCount}
 
@@ -108,7 +108,7 @@ St. Joseph, pray for us.${textFooter()}`;
         <tr><td style="padding:2px 16px 2px 0;color:#6b6450">How urgent</td><td>${escapeHtml(AID_URGENCY_LABEL[a.urgency] ?? a.urgency)}</td></tr>
         <tr><td style="padding:2px 16px 2px 0;color:#6b6450">Documents received</td><td>${a.fileCount}</td></tr>
       </table>
-      ${paragraphs('What you sent stays private. Only Guild officers read it, only to review your request, and it is never sold.\n\nIf anything changes, reply to this email with your reference number.\n\nSt. Joseph, pray for us.')}`,
+      ${paragraphs('What you sent stays private. Guild officers and board members read it, only to review your request, and it is never sold.\n\nIf anything changes, reply to this email with your reference number.\n\nSt. Joseph, pray for us.')}`,
   });
   return { subject: `Your request for help, ${a.ref}`, text, html };
 }

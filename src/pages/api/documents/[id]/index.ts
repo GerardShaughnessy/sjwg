@@ -5,17 +5,19 @@ import { parseOrThrow } from '@/server/schemas';
 import { documentReviewSchema } from '@/server/esign-schemas';
 import { deleteDocument, getDocument } from '@/server/documents';
 import { toDocView } from '@/server/member-docs';
+import { assertCanDeleteDoc, assertCanReviewDoc } from '@/server/permissions';
 import { db } from '@/server/db/client';
 import { documents } from '@/server/db/schema';
 
 export const prerender = false;
 
-/** Officers review: status, note, expiry. */
+/** Officers review: status, note, expiry. Proof of insurance is the site Admins' to approve. */
 export const PATCH: APIRoute = route(async (ctx) => {
   const by = requireRole(ctx, 'admin');
   const doc = await getDocument(ctx.params.id!);
   if (!doc || doc.ownerType !== 'member') throw new HttpError(404, 'That document was not found.');
   const patch = parseOrThrow(documentReviewSchema, await readJson(ctx));
+  assertCanReviewDoc(by, doc, patch);
   const [row] = await db()
     .update(documents)
     .set({
@@ -30,7 +32,7 @@ export const PATCH: APIRoute = route(async (ctx) => {
   return json({ document: toDocView(row, by.name) });
 });
 
-/** The tradesman may delete his own while it is pending; officers may delete any. */
+/** The tradesman may delete their own while it is pending; officers may delete any, except that proof of insurance is the site Admins'. */
 export const DELETE: APIRoute = route(async (ctx) => {
   const s = requireSession(ctx);
   const doc = await getDocument(ctx.params.id!);
@@ -43,6 +45,8 @@ export const DELETE: APIRoute = route(async (ctx) => {
         409,
         'An officer already reviewed this one. Ask an officer to remove it.',
       );
+  } else if (!(owns && doc.status === 'pending')) {
+    assertCanDeleteDoc(s, doc);
   }
   await deleteDocument(doc);
   return json({ ok: true });

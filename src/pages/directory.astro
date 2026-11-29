@@ -44,6 +44,8 @@ const trades = getTrades(members);
 const areas = getAreas(members);
 
 let contacts: Record<string, DirectoryContact> = {};
+/** Ids only: the Insured badge is a yes or no, never the document. */
+let insured: string[] = [];
 if (affirmed) {
   try {
     const { listDirectoryContacts } = await import('@/server/db/queries/directory');
@@ -51,6 +53,13 @@ if (affirmed) {
   } catch (err) {
     console.warn('[directory] contacts unavailable', (err as Error).message);
     contacts = {};
+  }
+  try {
+    const { listInsuredMemberIds } = await import('@/server/db/queries/directory');
+    insured = await listInsuredMemberIds();
+  } catch (err) {
+    console.warn('[directory] insurance status unavailable', (err as Error).message);
+    insured = [];
   }
 }
 ---
@@ -61,7 +70,7 @@ if (affirmed) {
 >
   <PageHeader
     title="Tradesman Directory"
-    lede="Practising Catholic tradesmen who have signed the Guild's Ethical Pledge, shown proof of insurance and any license their trade requires, and are open to considering charity work. Listings appear in random order."
+    lede="Practising Catholic tradesmen who have signed the Guild's Ethical Pledge and are open to considering charity work. Listings marked Insured have shown proof of general liability insurance to the Guild. Listings appear in random order."
   />
   <div class="wrap py-10 md:py-14">
     {affirmed ? (
@@ -161,6 +170,7 @@ if (affirmed) {
           trades={trades}
           areas={areas}
           contacts={contacts}
+          insured={insured}
         />
       </>
     ) : (
