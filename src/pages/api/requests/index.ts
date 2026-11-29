@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { json, requireSession, route } from '@/server/http';
+import { json, requireRole, route } from '@/server/http';
 import { createRequest, readRequestForm } from '@/server/requests';
 import { listRequests, type RequestStatus } from '@/server/db/queries/requests';
 
@@ -23,9 +23,9 @@ export const POST: APIRoute = route(async (ctx) => {
   );
 });
 
-/** Members: the job board. */
+/** Officers: the help-request board. */
 export const GET: APIRoute = route(async (ctx) => {
-  requireSession(ctx);
+  requireRole(ctx, 'admin');
   const status = (new URL(ctx.request.url).searchParams.get('status') || 'active') as
     RequestStatus | 'active';
   return json({ requests: await listRequests(status) });

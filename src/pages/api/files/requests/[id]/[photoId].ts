@@ -2,13 +2,13 @@ import type { APIRoute } from 'astro';
 import { and, eq } from 'drizzle-orm';
 import { db } from '@/server/db/client';
 import { requestPhotos } from '@/server/db/schema';
-import { notFound, requireSession, route } from '@/server/http';
+import { notFound, requireRole, route } from '@/server/http';
 import { fileResponse, readBlob } from '@/server/uploads';
 
 export const prerender = false;
 
 export const GET: APIRoute = route(async (ctx) => {
-  requireSession(ctx);
+  requireRole(ctx, 'admin');
   const [p] = await db()
     .select()
     .from(requestPhotos)

@@ -184,7 +184,7 @@ export default function InvitationsPanel({
                 checked={role === 'member'}
                 onChange={() => setRole('member')}
               />
-              Member: job board, calendar, their own entry, blog drafts
+              Member: calendar, their own entry, blog drafts
             </label>
             <label className="flex items-center gap-2">
               <input

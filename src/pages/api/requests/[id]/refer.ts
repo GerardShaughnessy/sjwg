@@ -2,7 +2,7 @@ import type { APIRoute } from 'astro';
 import { eq } from 'drizzle-orm';
 import { db } from '@/server/db/client';
 import { requests } from '@/server/db/schema';
-import { json, readJson, requireSession, route } from '@/server/http';
+import { json, readJson, requireRole, route } from '@/server/http';
 import { getMember, memberContactEmail } from '@/server/db/queries/members';
 import { transition } from '@/server/db/queries/requests';
 import { parseOrThrow, referSchema } from '@/server/schemas';
@@ -13,7 +13,7 @@ export const prerender = false;
 
 /** Refer to a named member (he gets an email) or leave a free-text note about who has it. */
 export const POST: APIRoute = route(async (ctx) => {
-  const session = requireSession(ctx);
+  const session = requireRole(ctx, 'admin');
   const { memberId, note } = parseOrThrow(referSchema, await readJson(ctx));
   const member = memberId ? await getMember(memberId) : null;
   const text = member ? `Referred to ${member.name}${note ? `: ${note}` : ''}` : note;

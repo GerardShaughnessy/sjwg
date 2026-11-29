@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { json, readJson, requireSession, route } from '@/server/http';
+import { json, readJson, requireRole, route } from '@/server/http';
 import { db } from '@/server/db/client';
 import { requestEvents, requestNotes } from '@/server/db/schema';
 import { getRequest, listEvents, listNotes } from '@/server/db/queries/requests';
@@ -13,7 +13,7 @@ export const prerender = false;
 
 /** Notes and the audit trail for one request. */
 export const GET: APIRoute = route(async (ctx) => {
-  requireSession(ctx);
+  requireRole(ctx, 'admin');
   const id = ctx.params.id!;
   await getRequest(id);
   const [notes, events] = await Promise.all([listNotes(id, false), listEvents(id)]);
@@ -21,7 +21,7 @@ export const GET: APIRoute = route(async (ctx) => {
 });
 
 export const POST: APIRoute = route(async (ctx) => {
-  const session = requireSession(ctx);
+  const session = requireRole(ctx, 'admin');
   const id = ctx.params.id!;
   const req = await getRequest(id);
   const { body, visibleToRequester } = parseOrThrow(noteSchema, await readJson(ctx));
