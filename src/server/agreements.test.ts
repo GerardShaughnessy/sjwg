@@ -17,6 +17,7 @@ import {
   assertCanSignInPortal,
   canSeeSignRequest,
   canSignInPortal,
+  isOfficer,
   requiredAgreements,
 } from './agreement-rules';
 import { docSha256 } from './esign-core';
@@ -130,7 +131,7 @@ describe('merged agreements', () => {
 });
 
 describe('who needs which agreement', () => {
-  const base = { id: 'u', role: 'member' as const, siteAdmin: false, director: false };
+  const base = { id: 'u', role: 'member' as const, siteAdmin: false, title: '', director: false };
   it('officers need the officer agreement, directors the board agreement', () => {
     expect(requiredAgreements(base)).toEqual([]);
     expect(requiredAgreements({ ...base, role: 'admin' })).toEqual(['officer-agreement']);
@@ -140,9 +141,32 @@ describe('who needs which agreement', () => {
       'board-agreement',
     ]);
   });
-  it('the Admin is not an officer, and a disabled account needs nothing', () => {
+  it('an untitled Admin is not an officer, and a disabled account needs nothing', () => {
     expect(requiredAgreements({ ...base, role: 'admin', siteAdmin: true })).toEqual([]);
+    expect(requiredAgreements({ ...base, role: 'admin', siteAdmin: true, title: '  ' })).toEqual(
+      [],
+    );
     expect(requiredAgreements({ ...base, role: 'admin', disabled: true })).toEqual([]);
+  });
+  it('a titled Admin (the Executive Director) is an officer and needs the officer agreement', () => {
+    const greg = { ...base, role: 'admin' as const, siteAdmin: true, title: 'Executive Director' };
+    expect(requiredAgreements(greg)).toEqual(['officer-agreement']);
+    expect(requiredAgreements({ ...greg, director: true })).toEqual([
+      'officer-agreement',
+      'board-agreement',
+    ]);
+  });
+  it('isOfficer: untitled Admin no, titled Admin yes, plain officer yes, others no', () => {
+    const gerard = { role: 'admin' as const, siteAdmin: true, title: '' };
+    const greg = { role: 'admin' as const, siteAdmin: true, title: 'Executive Director' };
+    const plain = { role: 'admin' as const, siteAdmin: false, title: '' };
+    expect(isOfficer(gerard)).toBe(false);
+    expect(isOfficer({ ...gerard, title: null })).toBe(false);
+    expect(isOfficer(greg)).toBe(true);
+    expect(isOfficer(plain)).toBe(true);
+    expect(isOfficer({ ...plain, title: 'Secretary' })).toBe(true);
+    expect(isOfficer({ ...greg, disabled: true })).toBe(false);
+    expect(isOfficer({ ...plain, role: 'member' })).toBe(false);
   });
   it('a signed copy wins over a newer open request, and voided ones do not count', () => {
     const r = (o: object) => ({
@@ -242,6 +266,7 @@ describe('signing an agreement after leaving the role', () => {
     id: 'u',
     role: 'admin' as const,
     siteAdmin: false,
+    title: '',
     director: false,
     disabled: false,
   };

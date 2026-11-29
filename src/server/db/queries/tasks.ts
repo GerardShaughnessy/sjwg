@@ -2,6 +2,7 @@ import { and, asc, desc, eq, inArray, isNull, ne, or, sql, sum, type SQL } from 
 import { db } from '../client';
 import { appUsers, taskAssignees, taskEvents, taskNotifications, taskTime, tasks } from '../schema';
 import { HttpError, badRequest } from '../../http';
+import { isOfficer } from '@/lib/officer';
 import { accountGroups, archiveCutoff, type AccountGroup } from '../../task-rules';
 import type { z } from 'astro/zod';
 import type { taskPatchSchema, taskSchema } from '../../schemas';
@@ -237,7 +238,8 @@ export async function listAssignees(opts: { manager: boolean; onTasks: string[] 
       email: opts.manager ? u.email : '',
       groups: accountGroups(u),
       detail:
-        u.role === 'admin' && u.siteAdmin
+        // A titled Admin (the Executive Director) shows their title; an untitled one, "Admin".
+        u.role === 'admin' && u.siteAdmin && !isOfficer({ ...u, disabled: false })
           ? 'Admin'
           : u.role === 'admin'
             ? u.title || 'Officer'

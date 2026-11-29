@@ -107,11 +107,22 @@ export function AgreementTodo({ agreements }: { agreements: AgreementStatus[] | 
   );
 }
 
-/** "Your officer agreement: Signed Nov 24, 2026 (PDF)" on the person's own card. */
-export function MyAgreementLine({ kind }: { kind: AgreementKind }) {
+/**
+ * "Your officer agreement: Signed Nov 24, 2026 (PDF)" on the person's own card.
+ * `signLinkOnly` is for an Admin on their own card, whose Admin controls
+ * already show the status: only a waiting request's Sign now link is added.
+ */
+export function MyAgreementLine({
+  kind,
+  signLinkOnly = false,
+}: {
+  kind: AgreementKind;
+  signLinkOnly?: boolean;
+}) {
   const { data } = useResource(() => api.mine(), []);
   const st = data?.find((a) => a.kind === kind);
   if (!data || !st) return null;
+  if (signLinkOnly && !(st.state === 'sent' && st.requestId)) return null;
   return (
     <div className="border-mortar flex flex-wrap items-center gap-2 border-t pt-3 text-[0.95rem]">
       <span className="font-semibold">Your {NOUN[kind]}</span>
@@ -374,7 +385,11 @@ export function RemindEveryone() {
         {(stage === 'preview' || stage === 'sending') && preview && (
           <div className="flex flex-col gap-3">
             {rows.length === 0 ? (
-              <p className="font-semibold">Everyone is signed up to date. Nothing to send.</p>
+              <p className="font-semibold">
+                {preview.justMailed?.length
+                  ? 'Nothing more to send.'
+                  : 'Everyone is signed up to date. Nothing to send.'}
+              </p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-[0.92rem]">
@@ -407,6 +422,12 @@ export function RemindEveryone() {
                   </tbody>
                 </table>
               </div>
+            )}
+            {preview.justMailed && preview.justMailed.length > 0 && (
+              <p className="text-ash text-[0.9rem]">
+                Emailed just now, so not sent again:{' '}
+                {preview.justMailed.map((s) => `${s.name} (${REMIND_DOC[s.doc]})`).join(', ')}.
+              </p>
             )}
             {preview.noEmail.length > 0 && (
               <p className="text-ash text-[0.9rem]">

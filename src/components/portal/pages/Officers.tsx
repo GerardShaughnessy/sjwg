@@ -3,6 +3,7 @@ import { agreements, users as api, type AgreementStatus, type UserView } from '@
 import { useResource } from '@/lib/hooks';
 import { formatShortDate } from '@/lib/events';
 import type { Session } from '@/lib/types';
+import { isOfficer } from '@/lib/officer';
 import InvitationsPanel from '../admin/InvitationsPanel';
 import { ErrorStrip, inputCls, Loading, msg, Status } from '../ui';
 import { Badge, Card, pBtn, pBtnQuiet } from '../layout';
@@ -39,8 +40,9 @@ export default function OfficersPage({ session }: { session: Session }) {
   const statusFor = (id: string) =>
     statuses.data?.find((st) => st.userId === id && st.kind === 'officer-agreement');
   const all = data ?? [];
-  // The Admin keeps officer access under the hood but is not listed as an officer.
-  const officers = all.filter((u) => u.role === 'admin' && !u.disabled && !u.siteAdmin);
+  // An untitled site Admin keeps officer access under the hood but is not
+  // listed as an officer; a titled one (the Executive Director) is.
+  const officers = all.filter(isOfficer);
   const others = all.filter((u) => u.role !== 'admin' && !u.disabled);
   const disabled = all.filter((u) => u.disabled);
 
@@ -224,7 +226,8 @@ function Officer({
         <dd>{u.lastLoginAt ? formatShortDate(u.lastLoginAt) : 'Not yet'}</dd>
       </dl>
 
-      {me && !admin && <MyAgreementLine kind="officer-agreement" />}
+      {/* An Admin on their own card (Greg) gets the Admin controls below, plus a Sign now link. */}
+      {me && <MyAgreementLine kind="officer-agreement" signLinkOnly={admin} />}
       {admin && (
         <AgreementControls
           kind="officer-agreement"

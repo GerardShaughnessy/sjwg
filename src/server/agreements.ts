@@ -153,7 +153,7 @@ export async function sendAgreementToAll(
 ) {
   const plan = await loadReminderPlan();
   const rows = plan.rows.filter((r) => r.doc === kind);
-  const done = await executeReminderPlan({ rows, noEmail: [] }, by);
+  const done = await executeReminderPlan({ rows }, by);
   const result = {
     sent: [] as string[],
     resent: [] as string[],
@@ -181,12 +181,13 @@ export async function allAgreementStatuses(): Promise<AgreementStatus[]> {
 
 /** The logged-in person's own required agreements. */
 export async function myAgreements(
-  s: Pick<AppSession, 'userId' | 'role' | 'siteAdmin' | 'director'>,
+  s: Pick<AppSession, 'userId' | 'role' | 'siteAdmin' | 'title' | 'director'>,
 ): Promise<AgreementStatus[]> {
   const kinds = requiredAgreements({
     id: s.userId,
     role: s.role,
     siteAdmin: s.siteAdmin,
+    title: s.title,
     director: s.director,
   });
   if (kinds.length === 0) return [];

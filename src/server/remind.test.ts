@@ -23,7 +23,7 @@ import {
 
 // The routes must never reach the database or email in these tests.
 const remindMocks = vi.hoisted(() => ({
-  loadReminderPlan: vi.fn(async () => ({ rows: [], noEmail: [] })),
+  loadReminderPlan: vi.fn(async () => ({ rows: [], justMailed: [], noEmail: [] })),
   remindEveryone: vi.fn(async () => ({ results: [], noEmail: [] })),
 }));
 vi.mock('@/server/remind', () => remindMocks);
@@ -309,14 +309,90 @@ describe('the officer and board agreement plan', () => {
     const out = plan({
       users: [
         user({ id: 'a', disabled: true, director: true }),
-        user({ id: 'b', siteAdmin: true }),
+        user({ id: 'b', siteAdmin: true, title: '' }),
         user({ id: 'c', role: 'member' }),
       ],
     });
     expect(out.rows).toEqual([]);
     // The Admin on the board still gets the board agreement.
-    const board = plan({ users: [user({ id: 'b', siteAdmin: true, director: true })] });
+    const board = plan({ users: [user({ id: 'b', siteAdmin: true, title: '', director: true })] });
     expect(board.rows.map((r) => r.doc)).toEqual(['board-agreement']);
+  });
+
+  it('includes a titled Admin (the Executive Director) for the officer agreement', () => {
+    const greg = user({
+      id: 'g',
+      name: 'Greg Miller',
+      siteAdmin: true,
+      title: 'Executive Director',
+    });
+    const out = plan({ users: [greg] });
+    expect(out.rows).toHaveLength(1);
+    expect(out.rows[0]).toMatchObject({
+      doc: 'officer-agreement',
+      userId: 'g',
+      action: 'send_new',
+    });
+  });
+});
+
+describe('nobody is emailed twice within ten minutes', () => {
+  const NOW = new Date('2026-11-29T15:00:00Z');
+  const ago = (ms: number) => new Date(NOW.getTime() - ms);
+  const at = (p: Parameters<typeof plan>[0]) =>
+    planReminders({ ...{ users: [], members: [], requests: [], current }, ...p, now: NOW });
+
+  it('skips an open agreement with current text mailed 2 minutes ago', () => {
+    const u = user();
+    const r = req({
+      docKind: 'officer-agreement',
+      userId: u.id,
+      docSha256: agreementSha(u, 'officer-agreement'),
+      sentAt: ago(3 * 3_600_000),
+      lastMailedAt: ago(2 * 60_000),
+    });
+    const out = at({ users: [u], requests: [r] });
+    expect(out.rows).toEqual([]);
+    expect(out.justMailed).toEqual([
+      {
+        doc: 'officer-agreement',
+        name: 'Pat Officer',
+        email: 'old@example.com',
+        mailedAt: ago(2 * 60_000),
+      },
+    ]);
+  });
+
+  it('resends one mailed 2 hours ago', () => {
+    const u = user();
+    const r = req({
+      docKind: 'officer-agreement',
+      userId: u.id,
+      docSha256: agreementSha(u, 'officer-agreement'),
+      sentAt: ago(5 * 3_600_000),
+      lastMailedAt: ago(2 * 3_600_000),
+    });
+    const out = at({ users: [u], requests: [r] });
+    expect(out.justMailed).toEqual([]);
+    expect(out.rows[0]).toMatchObject({ action: 'resend', requestId: r.id });
+  });
+
+  it('falls back to sentAt, and covers listing packets too', () => {
+    const fresh = packet(packetHtml, { sentAt: ago(2 * 60_000) });
+    const out = at({ members: [member()], requests: [fresh] });
+    expect(out.rows).toEqual([]);
+    expect(out.justMailed.map((s) => s.doc)).toEqual([PACKET_KIND]);
+    const old = packet(packetHtml, { sentAt: ago(2 * 3_600_000) });
+    expect(at({ members: [member()], requests: [old] }).rows[0]).toMatchObject({
+      action: 'resend',
+      requestId: old.id,
+    });
+  });
+
+  it('still replaces an outdated request even if it went out just now', () => {
+    const recent = packet(oldPacketHtml, { sentAt: ago(60_000) });
+    const out = at({ members: [member()], requests: [recent] });
+    expect(out.rows[0]).toMatchObject({ action: 'replace_outdated', voidIds: [recent.id] });
   });
 });
 

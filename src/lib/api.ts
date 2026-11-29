@@ -527,6 +527,8 @@ export type { RemindDoc, RemindAction } from '@/server/remind-plan';
 import type { RemindDoc, RemindAction } from '@/server/remind-plan';
 export interface RemindPreview {
   rows: { name: string; email: string; doc: RemindDoc; action: RemindAction }[];
+  /** Emailed in the last ten minutes, so left out (ISO time). */
+  justMailed?: { name: string; doc: RemindDoc; mailedAt: string }[];
   noEmail: { memberId: string; name: string }[];
 }
 export interface RemindResult {

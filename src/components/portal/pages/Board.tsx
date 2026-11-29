@@ -232,7 +232,7 @@ function Director({
         )}
       </dl>
 
-      {me && !admin && <MyAgreementLine kind="board-agreement" />}
+      {me && <MyAgreementLine kind="board-agreement" signLinkOnly={admin} />}
       {admin && (
         <AgreementControls kind="board-agreement" userId={d.id} name={d.name} status={agreement} />
       )}

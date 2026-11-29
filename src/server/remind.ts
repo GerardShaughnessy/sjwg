@@ -2,7 +2,7 @@ import { and, eq, isNotNull, isNull, or, sql } from 'drizzle-orm';
 import { isAccountDocKind, PACKET_KIND } from '@/config/documents';
 import type { AppSession } from './auth/server';
 import { db } from './db/client';
-import { appUsers, members, signRequests } from './db/schema';
+import { appUsers, members, signEvents, signRequests } from './db/schema';
 import { HttpError, rateLimit } from './http';
 import { resendSignRequest, sendForSignature, voidSignRequest } from './esign';
 import { agreementVars } from './agreement-rules';
@@ -51,6 +51,13 @@ export async function loadReminderPlan(): Promise<RemindPlan> {
         docVersion: sql<string | null>`case when ${signRequests.docKind} = ${PACKET_KIND}
           then substring(${signRequests.frozenHtml} from ${PLEDGE_VERSION_SQL_PATTERN})
           else substring(${signRequests.frozenHtml} from ${AGREEMENT_VERSION_SQL_PATTERN}) end`,
+        // When it last went out: the newest sent or resent event, else when it was made.
+        // A request mailed in the last few minutes is not mailed again.
+        lastMailedAt: sql<Date>`coalesce((select max(${signEvents.at}) from ${signEvents}
+          where ${signEvents.signRequestId} = ${signRequests.id}
+            and ${signEvents.type} in ('sent', 'resent')), ${signRequests.sentAt})`.mapWith(
+          signEvents.at,
+        ),
       })
       .from(signRequests)
       .where(
@@ -114,7 +121,10 @@ async function runRow(row: RemindRow, by: By, users: Map<string, RemindUser>) {
  * Carry out a plan one row at a time, so a bad address never stops the rest.
  * Every send, resend, and void is logged in sign_events with the Admin's name.
  */
-export async function executeReminderPlan(plan: RemindPlan, by: By): Promise<RemindResult[]> {
+export async function executeReminderPlan(
+  plan: Pick<RemindPlan, 'rows'>,
+  by: By,
+): Promise<RemindResult[]> {
   const users = new Map<string, RemindUser>();
   if (plan.rows.some((r) => r.userId)) {
     for (const u of await db().select().from(appUsers)) users.set(u.id, u as RemindUser);
@@ -155,7 +165,11 @@ export async function executeReminderPlan(plan: RemindPlan, by: By): Promise<Rem
 
 export const REMIND_GUARD_MS = 60_000;
 
-/** Recompute, then send. Refuses a second run within a minute (a double click). */
+/**
+ * Recompute, then send. Refuses a second run within a minute on this instance
+ * (a double click); across instances, and on a rerun after a timeout, the
+ * plan itself skips anything emailed in the last ten minutes.
+ */
 export async function remindEveryone(by: By) {
   if (!rateLimit('remind-all', 1, REMIND_GUARD_MS))
     throw new HttpError(

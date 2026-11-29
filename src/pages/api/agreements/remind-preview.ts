@@ -15,6 +15,11 @@ export const GET: APIRoute = route(async (ctx) => {
       doc: r.doc,
       action: r.action,
     })),
+    justMailed: plan.justMailed.map((s) => ({
+      name: s.name,
+      doc: s.doc,
+      mailedAt: s.mailedAt.toISOString(),
+    })),
     noEmail: plan.noEmail,
   });
 });

@@ -58,7 +58,15 @@ export interface RemindRequest {
    * agreement, the agreement's own data-version.
    */
   docVersion: string | null;
+  /**
+   * When it was last emailed: the newest sent or resent event, else sentAt.
+   * Omitted means sentAt.
+   */
+  lastMailedAt?: Date | null;
 }
+
+/** An open request with current text emailed this recently is not emailed again. */
+export const RECENTLY_MAILED_MS = 10 * 60_000;
 
 export interface RemindCurrent {
   pledgeVersion: string;
@@ -79,8 +87,18 @@ export interface RemindRow {
   voidIds: string[];
 }
 
+/** Someone skipped because their current request went out moments ago. */
+export interface RemindSkipped {
+  doc: RemindDoc;
+  name: string;
+  email: string;
+  mailedAt: Date;
+}
+
 export interface RemindPlan {
   rows: RemindRow[];
+  /** Emailed within RECENTLY_MAILED_MS (a double click, or a rerun after a timeout): not resent. */
+  justMailed: RemindSkipped[];
   /** Public members who need the packet but have no email on file. */
   noEmail: { memberId: string; name: string }[];
 }
@@ -130,12 +148,21 @@ const live = (r: RemindRequest) => !r.voidedAt && r.status !== 'voided';
 const isOpen = (r: RemindRequest) => live(r) && !r.signedAt;
 const newestFirst = (a: RemindRequest, b: RemindRequest) => b.sentAt.getTime() - a.sentAt.getTime();
 
+const mailedAt = (r: RemindRequest) => r.lastMailedAt ?? r.sentAt;
+
+type Decision = Pick<RemindRow, 'action' | 'requestId' | 'voidIds'> & {
+  resendEmail: string | null;
+};
+
 function decide(
   open: RemindRequest[],
   isCurrent: (r: RemindRequest) => boolean,
-): Pick<RemindRow, 'action' | 'requestId' | 'voidIds'> & { resendEmail: string | null } {
+  now: Date,
+): Decision | { skip: Date; resendEmail: string } {
   const sorted = open.slice().sort(newestFirst);
   const current = sorted.find(isCurrent);
+  if (current && now.getTime() - mailedAt(current).getTime() < RECENTLY_MAILED_MS)
+    return { skip: mailedAt(current), resendEmail: current.signerEmail };
   if (current)
     return {
       action: 'resend',
@@ -155,20 +182,26 @@ function decide(
 
 /**
  * Everyone who should get a reminder, and what each gets:
- * - Officer Agreement: enabled officers who are not the Admin, unsigned.
+ * - Officer Agreement: enabled officers (see isOfficer), unsigned.
  * - Board Agreement: enabled directors, unsigned.
  * - Listing packet: public members with no signed packet on the current pledge.
  * An open request with the current text is resent (fresh link); one with
- * outdated text is voided and replaced; otherwise a new one is sent.
+ * outdated text is voided and replaced; otherwise a new one is sent. An open
+ * request with the current text emailed in the last ten minutes is skipped
+ * (listed in justMailed), so a double click across function instances or a
+ * rerun after a timeout never emails anyone twice.
  */
 export function planReminders(input: {
   users: RemindUser[];
   members: RemindMember[];
   requests: RemindRequest[];
   current: RemindCurrent;
+  now?: Date;
 }): RemindPlan {
   const { users, members, requests, current } = input;
+  const now = input.now ?? new Date();
   const rows: RemindRow[] = [];
+  const justMailed: RemindSkipped[] = [];
   const noEmail: RemindPlan['noEmail'] = [];
 
   const byUser = new Map<string, RemindRequest[]>();
@@ -192,7 +225,17 @@ export function planReminders(input: {
       const d = decide(
         mine.filter(isOpen),
         (r) => !agreementIsStale({ docKind: kind, docSha256: r.docSha256 }, u),
+        now,
       );
+      if ('skip' in d) {
+        justMailed.push({
+          doc: kind,
+          name: u.name || u.email,
+          email: d.resendEmail,
+          mailedAt: d.skip,
+        });
+        continue;
+      }
       rows.push({
         doc: kind,
         action: d.action,
@@ -214,7 +257,11 @@ export function planReminders(input: {
     if (!m.public || m.accountDisabled) continue;
     const packets = (byMember.get(m.id) ?? []).filter((r) => r.docKind === PACKET_KIND);
     if (packets.some((r) => r.signedAt && packetHasCurrentPledge(r, current))) continue;
-    const d = decide(packets.filter(isOpen), (r) => r.docSha256 === current.packetSha256);
+    const d = decide(packets.filter(isOpen), (r) => r.docSha256 === current.packetSha256, now);
+    if ('skip' in d) {
+      justMailed.push({ doc: PACKET_KIND, name: m.name, email: d.resendEmail, mailedAt: d.skip });
+      continue;
+    }
     // The same address the Tradesmen page sends to: private email, then the login's.
     const email = (d.resendEmail ?? (m.privateEmail || m.accountEmail || '')).trim().toLowerCase();
     if (!email) {
@@ -233,5 +280,5 @@ export function planReminders(input: {
     });
   }
 
-  return { rows, noEmail };
+  return { rows, justMailed, noEmail };
 }

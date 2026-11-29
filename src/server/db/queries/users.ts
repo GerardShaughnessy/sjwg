@@ -2,6 +2,7 @@ import { and, asc, eq, sql } from 'drizzle-orm';
 import { db } from '../client';
 import { appUsers, members } from '../schema';
 import { HttpError } from '../../http';
+import { isOfficer } from '@/lib/officer';
 import { dropsAdmin, LAST_ADMIN_MESSAGE, userPatchSet, type UserPatch } from '../../permissions';
 
 export interface UserView {
@@ -61,11 +62,12 @@ async function selectUsers(where?: ReturnType<typeof eq>) {
 export const listUsers = () => selectUsers();
 
 /**
- * Every active officer, for the Officers page all officers can see. The Admin
- * keeps role 'admin' for access but is not an officer, so is left out.
+ * Every active officer, for the Officers page all officers can see. A site
+ * Admin with no officer title keeps role 'admin' for access but is not an
+ * officer, so is left out; one with a title is listed.
  */
 export async function listOfficers() {
-  return (await selectUsers(eq(appUsers.role, 'admin'))).filter((u) => !u.disabled && !u.siteAdmin);
+  return (await selectUsers(eq(appUsers.role, 'admin'))).filter(isOfficer);
 }
 
 /** One director on the Board page. Officers and directors can read it. */
@@ -86,8 +88,8 @@ export interface BoardMemberView {
 
 /** Phone and last sign-in are officer-only details; other directors see name, title and email. */
 export function toBoardMember(u: UserView, forOfficer = true): BoardMemberView {
-  // The Admin keeps officer access under the hood but is not shown as an officer.
-  const officer = u.role === 'admin' && !u.siteAdmin;
+  // An untitled site Admin keeps officer access under the hood but is not shown as an officer.
+  const officer = isOfficer({ ...u, disabled: false });
   return {
     id: u.id,
     name: u.name,

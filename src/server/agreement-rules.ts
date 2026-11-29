@@ -12,24 +12,30 @@ import {
 } from '@/config/documents';
 import { docSha256 } from './esign-core';
 import { HttpError } from './http';
+import { isOfficer } from '@/lib/officer';
+
+export { isOfficer };
 
 export interface AccountLike {
   id: string;
   role: 'admin' | 'member';
   siteAdmin: boolean;
+  /** Officer title. A site Admin with a title is an officer; without one, not. */
+  title: string | null;
   director: boolean;
   disabled?: boolean;
 }
 
 /**
- * Officers need the officer agreement and directors the board agreement. The
- * Admin is not presented as an officer, so needs only the board agreement if
- * on the board.
+ * Officers need the officer agreement and directors the board agreement. A
+ * site Admin with no officer title is not an officer, so needs only the board
+ * agreement if on the board; one with a title (the Executive Director) needs
+ * the officer agreement too.
  */
 export function requiredAgreements(u: AccountLike): AccountDocKind[] {
   if (u.disabled) return [];
   const out: AccountDocKind[] = [];
-  if (u.role === 'admin' && !u.siteAdmin) out.push('officer-agreement');
+  if (isOfficer(u)) out.push('officer-agreement');
   if (u.director) out.push('board-agreement');
   return out;
 }

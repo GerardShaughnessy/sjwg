@@ -59,23 +59,24 @@ const ctx = (session: AppSession | null) =>
 
 beforeEach(() => {
   fake.rows = [
-    row('the-admin', { siteAdmin: true, title: 'President' }),
+    row('the-admin', { siteAdmin: true, title: '' }),
+    row('greg', { siteAdmin: true, title: 'Executive Director' }),
     row('secretary', { title: 'Secretary' }),
     row('gone', { disabled: true }),
   ];
 });
 
-describe('the officers list leaves out the Admin', () => {
-  it('listOfficers excludes a site_admin user and disabled officers', async () => {
+describe('the officers list leaves out the untitled Admin', () => {
+  it('listOfficers excludes an untitled site Admin and disabled officers, keeps a titled Admin', async () => {
     const ids = (await listOfficers()).map((u) => u.id);
-    expect(ids).toEqual(['secretary']);
+    expect(ids).toEqual(['greg', 'secretary']);
   });
 
   it('GET /api/users/officers excludes the Admin', async () => {
     const res = (await officersGET(ctx(OFFICER))) as Response;
     expect(res.status).toBe(200);
     const body = (await res.json()) as { officers: { id: string }[] };
-    expect(body.officers.map((o) => o.id)).toEqual(['secretary']);
+    expect(body.officers.map((o) => o.id)).toEqual(['greg', 'secretary']);
   });
 
   it('a tradesman cannot read the officers list', async () => {
@@ -86,6 +87,7 @@ describe('the officers list leaves out the Admin', () => {
   it('the Board page does not badge the Admin as an officer', async () => {
     fake.rows = [
       row('the-admin', { siteAdmin: true, director: true }),
+      row('greg', { siteAdmin: true, director: true, title: 'Executive Director' }),
       row('secretary', { director: true }),
     ];
     const board = await listBoard();
@@ -94,5 +96,9 @@ describe('the officers list leaves out the Admin', () => {
       officerTitle: '',
     });
     expect(board.find((d) => d.id === 'secretary')).toMatchObject({ officer: true });
+    expect(board.find((d) => d.id === 'greg')).toMatchObject({
+      officer: true,
+      officerTitle: 'Executive Director',
+    });
   });
 });

@@ -72,7 +72,7 @@ describe('carrying out the reminder plan', () => {
   });
 
   it('runs every row, voids before replacing, and keeps going past a failure', async () => {
-    const plan: RemindPlan = {
+    const plan: Pick<RemindPlan, 'rows' | 'noEmail'> = {
       noEmail: [],
       rows: [
         row({ action: 'resend', requestId: 'r1', email: 'old@example.com' }),
@@ -100,7 +100,9 @@ describe('carrying out the reminder plan', () => {
     expect(m.voidSignRequest).toHaveBeenCalledWith('r2', ADMIN);
     for (const [input] of m.sendForSignature.mock.calls) expect(input.sentBy).toBe(ADMIN);
     // The officer agreement is merged with the person's title.
-    const officer = m.sendForSignature.mock.calls.find(([i]) => i.docKind === 'officer-agreement')![0];
+    const officer = m.sendForSignature.mock.calls.find(
+      ([i]) => i.docKind === 'officer-agreement',
+    )![0];
     expect(officer).toMatchObject({ docKind: 'officer-agreement', userId: 'u1' });
     expect(officer.vars.title).toBe('Secretary');
   });
@@ -112,7 +114,7 @@ describe('carrying out the reminder plan', () => {
       existing: false,
       row: { signerEmail: 'sam@example.com' },
     });
-    const [r] = await executeReminderPlan({ noEmail: [], rows: [row({})] }, ADMIN);
+    const [r] = await executeReminderPlan({ rows: [row({})] }, ADMIN);
     expect(r).toMatchObject({ ok: false, error: 'Mail is not set up.' });
   });
 });
