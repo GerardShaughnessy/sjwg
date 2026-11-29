@@ -4,6 +4,7 @@ import { badRequest, clientIp, json, rateLimit, readJson, route } from '@/server
 import { parseOrThrow } from '@/server/schemas';
 import { createCheckout, donationsLive } from '@/server/stripe';
 import { isEmail } from '@/lib/validate';
+import { DONATION_FUND_KEYS } from '@/config/site';
 
 export const prerender = false;
 
@@ -15,7 +16,8 @@ const schema = z.object({
     .max(5_000_000, 'For a gift above $50,000, please contact the Guild directly.'),
   interval: z.enum(['once', 'month']).default('once'),
   tier: z.string().trim().max(40).optional(),
-  fund: z.string().trim().max(80).optional(),
+  // Only a known fund: it lands in Stripe metadata, receipts, and CSV exports.
+  fund: z.enum(DONATION_FUND_KEYS, { message: 'Pick one of the listed funds.' }).optional(),
   email: z
     .string()
     .trim()

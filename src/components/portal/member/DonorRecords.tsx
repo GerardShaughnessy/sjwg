@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { donations, type DonationView, type ManualDonation } from '@/lib/api';
 import { useResource } from '@/lib/hooks';
-import { GIVING_LEVELS } from '@/config/site';
+import { DONATION_FUNDS, GIVING_LEVELS } from '@/config/site';
 import {
   btnMuted,
   btnPrimary,
@@ -184,11 +184,11 @@ export default function DonorRecords() {
               onChange={(e) => setForm({ ...form, fund: e.target.value })}
               className={inputCls}
             >
-              <option value="general">General</option>
-              <option value="parish-repairs">Parish repair days</option>
-              <option value="medical">Medical assistance</option>
-              <option value="hardship">Emergency home maintenance</option>
-              <option value="education">Trades education</option>
+              {DONATION_FUNDS.map((f) => (
+                <option key={f.key} value={f.key}>
+                  {f.label}
+                </option>
+              ))}
             </select>
           </Labeled>
           <Labeled

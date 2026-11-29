@@ -21,6 +21,22 @@ export const PARISH_WEBSITE = 'https://smov.info';
 export const DONATE_URL = '/donate#give';
 
 /**
+ * The funds a gift can go to. The one list behind the checkout route (which
+ * accepts nothing else) and the officers' manual entry form.
+ */
+export const DONATION_FUNDS = [
+  { key: 'general', label: 'General' },
+  { key: 'parish-repairs', label: 'Parish repair days' },
+  { key: 'medical', label: 'Medical assistance' },
+  { key: 'hardship', label: 'Emergency home maintenance' },
+  { key: 'education', label: 'Trades education' },
+] as const;
+export const DONATION_FUND_KEYS = DONATION_FUNDS.map((f) => f.key) as [
+  (typeof DONATION_FUNDS)[number]['key'],
+  ...(typeof DONATION_FUNDS)[number]['key'][],
+];
+
+/**
  * Giving levels, in cents. The one list behind the donate page, the give
  * form, the Stripe checkout route, receipts, and the giving_tiers seed.
  *

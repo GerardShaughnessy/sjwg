@@ -17,3 +17,19 @@ describe('toCsv', () => {
     expect(toCsv([])).toBe('');
   });
 });
+
+describe('toCsv formula injection (L2)', () => {
+  it('prefixes cells a spreadsheet would run as a formula', () => {
+    const out = toCsv([
+      { a: '=HYPERLINK("http://x")', b: '+1', c: '-2', d: '@SUM(A1)', e: '\tx', f: '\rx' },
+    ]);
+    expect(out.split('\r\n')[1]).toBe(
+      `"'=HYPERLINK(""http://x"")",'+1,'-2,'@SUM(A1),'\tx,"'\rx"`,
+    );
+  });
+  it('leaves numbers and ordinary text alone', () => {
+    expect(toCsv([{ amount: -25, name: 'Ann - Smith', ok: true }]).split('\r\n')[1]).toBe(
+      '-25,Ann - Smith,true',
+    );
+  });
+});
