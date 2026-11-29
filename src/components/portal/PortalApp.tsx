@@ -202,7 +202,13 @@ export default function PortalApp({ session, events, areas }: Props) {
       countLabel: n('tradesmen', 'tradesman needs action', 'tradesmen need action'),
       title: 'Tradesmen',
       lede: 'Everyone listed or on the way: their checklist, documents, and paperwork.',
-      content: <TradesmenPage areas={areas} initial={sub} />,
+      content: (
+        <TradesmenPage
+          areas={areas}
+          initial={sub}
+          siteAdmin={session.role === 'admin' && session.siteAdmin}
+        />
+      ),
     },
     {
       id: 'officers',

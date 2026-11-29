@@ -5,6 +5,7 @@
 import {
   composeForSigning,
   dutiesFromText,
+  getDocText,
   isAccountDocKind,
   type AccountDocKind,
   type MergeVars,
@@ -44,6 +45,25 @@ export interface AgreementRequestLike {
   signedAt: string | null;
   voidedAt: string | null;
   hasPdf: boolean;
+  /** The version frozen into the request (its data-version). */
+  docVersion?: string | null;
+}
+
+/** The version an agreement is sent at today. */
+export const currentAgreementVersion = (kind: AccountDocKind): string =>
+  getDocText(kind)?.version ?? '';
+
+/**
+ * A signed copy counts only at the current version: one signed from an older
+ * version (the Nov 24 draft officer agreement, say) stays on file but needs a
+ * new request. A copy with no version marker cannot be told apart, so it
+ * counts (every request since e-signature began carries one).
+ */
+export function signedAtCurrentVersion(
+  r: Pick<AgreementRequestLike, 'docVersion'>,
+  kind: AccountDocKind,
+): boolean {
+  return !r.docVersion || r.docVersion === currentAgreementVersion(kind);
 }
 
 export interface AgreementStatus {
@@ -54,11 +74,14 @@ export interface AgreementStatus {
   sentAt: string | null;
   signedAt: string | null;
   hasPdf: boolean;
+  /** When an older version was signed, if that is the only signed copy. */
+  olderSignedAt: string | null;
 }
 
 /**
- * Where one person stands on one agreement. A signed copy wins; otherwise the
- * newest open request; voided requests do not count.
+ * Where one person stands on one agreement. A signed copy at the current
+ * version wins; otherwise the newest open request; voided requests and copies
+ * signed from an older version do not count (olderSignedAt notes the latter).
  */
 export function agreementStatus(
   requests: AgreementRequestLike[],
@@ -70,8 +93,10 @@ export function agreementStatus(
       (r) => r.userId === userId && r.docKind === kind && !r.voidedAt && r.status !== 'voided',
     )
     .sort((a, b) => b.sentAt.localeCompare(a.sentAt));
-  const signed = mine.find((r) => r.signedAt);
-  const pick = signed ?? mine[0];
+  const signed = mine.find((r) => r.signedAt && signedAtCurrentVersion(r, kind));
+  const older = mine.find((r) => r.signedAt && !signedAtCurrentVersion(r, kind));
+  const olderSignedAt = signed ? null : (older?.signedAt ?? null);
+  const pick = signed ?? mine.find((r) => !r.signedAt);
   if (!pick)
     return {
       kind,
@@ -81,6 +106,7 @@ export function agreementStatus(
       sentAt: null,
       signedAt: null,
       hasPdf: false,
+      olderSignedAt,
     };
   return {
     kind,
@@ -90,6 +116,7 @@ export function agreementStatus(
     sentAt: pick.sentAt,
     signedAt: pick.signedAt,
     hasPdf: pick.hasPdf,
+    olderSignedAt,
   };
 }
 

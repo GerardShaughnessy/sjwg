@@ -7,6 +7,7 @@ import { DocRow, isPendingInsurance } from '../admin/DocumentsReview';
 import { MemberEditById } from '../admin/MembersAdmin';
 import InvitationsPanel, { type InvitePrefill } from '../admin/InvitationsPanel';
 import SigningPanel from '../admin/SigningPanel';
+import { RemindEveryone } from '../agreements';
 import DocumentsReview from '../admin/DocumentsReview';
 import MembersAdmin from '../admin/MembersAdmin';
 import { ErrorStrip, Loading, msg, Status } from '../ui';
@@ -24,14 +25,32 @@ type Sign = TradesmanRow['signRequests'][number];
 const hasPendingInsurance = (t: TradesmanRow) => t.documents.some(isPendingInsurance);
 
 /** The merged People page, with the full older screens one tab over so nothing is lost. */
-export default function TradesmenPage({ areas, initial }: { areas: string[]; initial?: string }) {
+export default function TradesmenPage({
+  areas,
+  initial,
+  siteAdmin = false,
+}: {
+  areas: string[];
+  initial?: string;
+  /** The Admin also gets "Remind everyone who hasn't signed" on the paperwork tab. */
+  siteAdmin?: boolean;
+}) {
   return (
     <SubTabs
       label="Tradesmen views"
       initial={initial}
       tabs={[
         { id: 'people', label: 'Tradesmen', content: <Roster areas={areas} /> },
-        { id: 'paperwork', label: 'All paperwork', content: <SigningPanel /> },
+        {
+          id: 'paperwork',
+          label: 'All paperwork',
+          content: (
+            <div className="flex flex-col gap-6">
+              {siteAdmin && <RemindEveryone />}
+              <SigningPanel />
+            </div>
+          ),
+        },
         { id: 'documents', label: 'All documents', content: <DocumentsReview /> },
         { id: 'entries', label: 'All directory entries', content: <MembersAdmin areas={areas} /> },
       ]}

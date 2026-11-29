@@ -513,7 +513,30 @@ export const agreements = {
     mutate<{ ok?: true }>(`/api/sign/requests/${requestId}/void`, json('POST', {})),
   pdfUrl: (requestId: string) => `/api/sign/requests/${requestId}/pdf`,
   signUrl: (requestId: string) => `/sign/request/${requestId}`,
+  /** Who "Remind everyone who hasn't signed" would email. Admin only. */
+  remindPreview: () => call<RemindPreview>('/api/agreements/remind-preview'),
+  /** Recomputes the list on the server and sends it. Admin only. */
+  remindAll: () =>
+    mutate<{ results: RemindResult[]; noEmail: RemindPreview['noEmail'] }>(
+      '/api/agreements/remind-all',
+      json('POST', {}),
+    ),
 };
+
+export type { RemindDoc, RemindAction } from '@/server/remind-plan';
+import type { RemindDoc, RemindAction } from '@/server/remind-plan';
+export interface RemindPreview {
+  rows: { name: string; email: string; doc: RemindDoc; action: RemindAction }[];
+  noEmail: { memberId: string; name: string }[];
+}
+export interface RemindResult {
+  doc: RemindDoc;
+  action: RemindAction;
+  name: string;
+  email: string;
+  ok: boolean;
+  error: string | null;
+}
 
 /* ---------------------------------------------------------------- members */
 export interface MemberAdmin extends Member {

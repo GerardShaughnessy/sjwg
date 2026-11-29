@@ -20,13 +20,14 @@ import {
   requiredAgreements,
   type AgreementStatus,
 } from './agreement-rules';
+import { executeReminderPlan, loadReminderPlan } from './remind';
 
 export { agreementVars };
 
 /**
  * Officer and board agreements: sent to an account (sign_requests.user_id),
- * with the person's name, title, and duties merged in. Drafts for now, so a
- * missing signature shows a banner and a to-do but never blocks the portal.
+ * with the person's name, title, and duties merged in. A missing signature
+ * shows a banner and a to-do but never blocks the portal.
  */
 type UserRow = typeof appUsers.$inferSelect;
 
@@ -77,7 +78,7 @@ export async function sendAgreement(
 }
 
 export const STALE_RESENT =
-  'Their name, title, or duties changed since it was sent, so the old request was voided and a new one was sent with the current text.';
+  'Their name, title, or duties, or the agreement itself, changed since it was sent, so the old request was voided and a new one was sent with the current text.';
 
 /**
  * A new link for an open officer or board agreement. When the person's name,
@@ -140,48 +141,31 @@ export async function assertAgreementStillApplies(row: {
 }
 
 /**
- * Everyone who needs this agreement and has not signed it: a first send for
- * those never sent one, a fresh link for those who have one waiting.
+ * Everyone who needs this agreement and has not signed it at the current
+ * version, worked out by the same planner as "Remind everyone who hasn't
+ * signed": a first send for those never sent one (or who signed only an older
+ * version), a fresh link for an open request with the current text, and a
+ * void plus new request for an open one with outdated text.
  */
 export async function sendAgreementToAll(
   kind: AccountDocKind,
   by: Pick<AppSession, 'userId' | 'name'>,
 ) {
-  const [users, requests] = await Promise.all([
-    db().select().from(appUsers).where(eq(appUsers.disabled, false)),
-    accountSignRequests(),
-  ]);
+  const plan = await loadReminderPlan();
+  const rows = plan.rows.filter((r) => r.doc === kind);
+  const done = await executeReminderPlan({ rows, noEmail: [] }, by);
   const result = {
     sent: [] as string[],
     resent: [] as string[],
-    /** Resent as a new request, because their name, title, or duties changed. */
+    /** Resent as a new request, because the text frozen into the old one is out of date. */
     replaced: [] as string[],
     failed: [] as string[],
   };
-  for (const u of users) {
-    if (!requiredAgreements(u).includes(kind)) continue;
-    const st = agreementStatus(requests, u.id, kind);
-    const who = u.name || u.email;
-    try {
-      if (st.state === 'not_sent') {
-        const out = await sendForSignature({
-          docKind: kind,
-          userId: u.id,
-          vars: agreementVars(u, kind),
-          name: who,
-          email: u.email,
-          sentBy: by,
-        });
-        (out.emailed ? result.sent : result.failed).push(who);
-      } else if (st.state === 'sent' && st.requestId) {
-        const out = await resendAgreement(st.requestId, by);
-        if (!out.emailed) result.failed.push(who);
-        else (out.replaced ? result.replaced : result.resent).push(who);
-      }
-    } catch (err) {
-      console.error('[agreements] could not send to', u.id, err);
-      result.failed.push(who);
-    }
+  for (const r of done) {
+    if (!r.ok) result.failed.push(r.name);
+    else if (r.action === 'resend') result.resent.push(r.name);
+    else if (r.action === 'replace_outdated') result.replaced.push(r.name);
+    else result.sent.push(r.name);
   }
   return result;
 }

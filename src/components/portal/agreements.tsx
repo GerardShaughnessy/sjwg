@@ -1,6 +1,16 @@
 import { useState } from 'react';
-import { agreements as api, users, type AgreementKind, type AgreementStatus } from '@/lib/api';
+import {
+  agreements as api,
+  users,
+  type AgreementKind,
+  type AgreementStatus,
+  type RemindAction,
+  type RemindDoc,
+  type RemindPreview,
+  type RemindResult,
+} from '@/lib/api';
 import { useResource } from '@/lib/hooks';
+import { getDocText } from '@/config/documents';
 import { formatShortDate } from '@/lib/events';
 import { ErrorStrip, inputCls, msg, Status } from './ui';
 import { Badge, Card, pBtn, pBtnQuiet, pLink } from './layout';
@@ -14,9 +24,18 @@ const TITLE: Record<AgreementKind, string> = {
   'officer-agreement': 'Officer agreement',
   'board-agreement': 'Board agreement',
 };
+/** Still a draft for attorney review (the Board Agreement), or final (the Officer Agreement). */
+const isDraft = (kind: AgreementKind) => getDocText(kind)?.draft ?? true;
 
 /** The words and tone for one status: Not sent, Sent, not signed, or Signed <date>. */
 export function statusBadge(st: AgreementStatus | undefined) {
+  if (st?.olderSignedAt && st.state !== 'signed')
+    return (
+      <Badge tone="waiting">
+        Signed an older version {formatShortDate(st.olderSignedAt)}
+        {st.state === 'sent' ? '; current version sent' : ''}
+      </Badge>
+    );
   if (!st || st.state === 'not_sent') return <Badge tone="neutral">Not sent</Badge>;
   if (st.state === 'sent') return <Badge tone="waiting">Sent, not signed</Badge>;
   return <Badge tone="done">Signed {st.signedAt ? formatShortDate(st.signedAt) : ''}</Badge>;
@@ -27,7 +46,7 @@ const waiting = (list: AgreementStatus[] | undefined) =>
 
 /**
  * The prominent strip at the top of every portal page while a sent agreement
- * waits for a signature. Drafts for now, so it never blocks anything.
+ * waits for a signature. It never blocks anything.
  */
 export function AgreementBanner({ agreements }: { agreements: AgreementStatus[] | undefined }) {
   const open = waiting(agreements);
@@ -45,8 +64,10 @@ export function AgreementBanner({ agreements }: { agreements: AgreementStatus[] 
               Please read and sign your {NOUN[a.kind]}
             </h2>
             <p className="text-ash text-[0.9rem]">
-              The Admin sent it{a.sentAt ? ` on ${formatShortDate(a.sentAt)}` : ''}. It is a draft
-              for attorney review, so the portal keeps working while you read it.
+              The Admin sent it{a.sentAt ? ` on ${formatShortDate(a.sentAt)}` : ''}.{' '}
+              {isDraft(a.kind)
+                ? 'It is a draft for attorney review, so the portal keeps working while you read it.'
+                : 'Read it, then sign with your typed name. The portal keeps working in the meantime.'}
             </p>
           </div>
           <a href={api.signUrl(a.requestId!)} className={pBtn}>
@@ -105,7 +126,13 @@ export function MyAgreementLine({ kind }: { kind: AgreementKind }) {
           Signed PDF
         </a>
       )}
-      {st.state === 'not_sent' && <span className="text-ash">The Admin has not sent it yet.</span>}
+      {st.state === 'not_sent' && (
+        <span className="text-ash">
+          {st.olderSignedAt
+            ? 'The Admin will send you the current version to sign.'
+            : 'The Admin has not sent it yet.'}
+        </span>
+      )}
     </div>
   );
 }
@@ -231,7 +258,7 @@ export function SendAllAgreements({
         r.sent.length ? `Sent to ${r.sent.length}.` : '',
         r.resent.length ? `New link to ${r.resent.length}.` : '',
         r.replaced.length
-          ? `Voided and sent fresh with their current title and duties: ${r.replaced.join(', ')}.`
+          ? `Voided an out-of-date request and sent the current text: ${r.replaced.join(', ')}.`
           : '',
         r.failed.length ? `Did not go out for ${r.failed.join(', ')}.` : '',
       ].filter(Boolean);
@@ -247,10 +274,10 @@ export function SendAllAgreements({
     <Card title={`${TITLE[kind]}s`}>
       <div className="flex flex-col gap-3 font-sans">
         <p className="text-ash text-[0.95rem]">
-          A draft for attorney review. Each {who} gets it with their name, title, and duties filled
-          in. {signed} of {mine.length} signed.{' '}
+          {isDraft(kind) ? 'A draft for attorney review. ' : ''}Each {who} gets it with their name,
+          title, and duties filled in. {signed} of {mine.length} signed.{' '}
           <a href={`/documents/${kind}`} className={pLink}>
-            Read the draft
+            {isDraft(kind) ? 'Read the draft' : 'Read the agreement'}
           </a>
         </p>
         <div>
@@ -266,6 +293,176 @@ export function SendAllAgreements({
         </div>
         {err && <ErrorStrip>{err}</ErrorStrip>}
         <Status>{note}</Status>
+      </div>
+    </Card>
+  );
+}
+
+const REMIND_DOC: Record<RemindDoc, string> = {
+  'officer-agreement': 'Officer Agreement',
+  'board-agreement': 'Board Agreement',
+  'listing-packet': 'Listing packet',
+};
+const REMIND_ACTION: Record<RemindAction, string> = {
+  resend: 'Resend with a fresh link',
+  send_new: 'Send new',
+  replace_outdated: 'Replace outdated (voids the old request)',
+};
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/**
+ * The Admin's "Remind everyone who hasn't signed": officer and board
+ * agreements and the listing packet. Shows exactly who gets what before
+ * anything is sent; the server works the list out again when sending.
+ */
+export function RemindEveryone() {
+  const [stage, setStage] = useState<'idle' | 'loading' | 'preview' | 'sending' | 'done'>('idle');
+  const [preview, setPreview] = useState<RemindPreview | null>(null);
+  const [results, setResults] = useState<RemindResult[]>([]);
+  const [err, setErr] = useState('');
+
+  async function load() {
+    setErr('');
+    setStage('loading');
+    try {
+      setPreview(await api.remindPreview());
+      setStage('preview');
+    } catch (e) {
+      setErr(msg(e, 'Could not work out who needs a reminder.'));
+      setStage('idle');
+    }
+  }
+  async function send() {
+    setErr('');
+    setStage('sending');
+    try {
+      const r = await api.remindAll();
+      setResults(r.results);
+      setStage('done');
+    } catch (e) {
+      setErr(msg(e, 'Could not send the reminders.'));
+      setStage('preview');
+    }
+  }
+
+  const rows = preview?.rows ?? [];
+  const sent = results.filter((r) => r.ok).length;
+  const failed = results.filter((r) => !r.ok);
+  const cell = 'py-2 pr-3 align-top';
+
+  return (
+    <Card title="Unsigned paperwork">
+      <div className="flex flex-col gap-3 font-sans">
+        <p className="text-ash text-[0.95rem]">
+          One email per document to every officer and director who has not signed their agreement,
+          and every listed tradesman without a signed listing packet on the current Ethical Pledge.
+          You see the list before anything is sent.
+        </p>
+        {(stage === 'idle' || stage === 'loading' || stage === 'done') && (
+          <div>
+            <button
+              type="button"
+              className={pBtn}
+              disabled={stage === 'loading'}
+              aria-busy={stage === 'loading'}
+              onClick={load}
+            >
+              {stage === 'loading' ? 'Checking…' : "Remind everyone who hasn't signed"}
+            </button>
+          </div>
+        )}
+        {(stage === 'preview' || stage === 'sending') && preview && (
+          <div className="flex flex-col gap-3">
+            {rows.length === 0 ? (
+              <p className="font-semibold">Everyone is signed up to date. Nothing to send.</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-[0.92rem]">
+                  <caption className="sr-only">Reminders that will be sent</caption>
+                  <thead>
+                    <tr className="border-mortar border-b">
+                      <th scope="col" className={cell}>
+                        Person
+                      </th>
+                      <th scope="col" className={cell}>
+                        Email
+                      </th>
+                      <th scope="col" className={cell}>
+                        Document
+                      </th>
+                      <th scope="col" className={cell}>
+                        What happens
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-mortar divide-y">
+                    {rows.map((r, i) => (
+                      <tr key={`${r.doc}-${r.email}-${i}`}>
+                        <td className={`${cell} font-semibold`}>{r.name}</td>
+                        <td className={`${cell} break-all`}>{r.email}</td>
+                        <td className={cell}>{REMIND_DOC[r.doc]}</td>
+                        <td className={cell}>{REMIND_ACTION[r.action]}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            {preview.noEmail.length > 0 && (
+              <p className="text-ash text-[0.9rem]">
+                No email on file, so not included: {preview.noEmail.map((m) => m.name).join(', ')}.
+              </p>
+            )}
+            <div className="flex flex-wrap gap-2">
+              {rows.length > 0 && (
+                <button
+                  type="button"
+                  className={pBtn}
+                  disabled={stage === 'sending'}
+                  aria-busy={stage === 'sending'}
+                  onClick={send}
+                >
+                  {stage === 'sending'
+                    ? 'Sending…'
+                    : `Send ${plural(rows.length, 'email', 'emails')}`}
+                </button>
+              )}
+              <button
+                type="button"
+                className={pBtnQuiet}
+                disabled={stage === 'sending'}
+                onClick={() => setStage('idle')}
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        )}
+        {stage === 'done' && (
+          <div className="flex flex-col gap-2">
+            <Status>
+              {results.length === 0
+                ? 'Nothing needed sending.'
+                : `Sent ${plural(sent, 'email', 'emails')}.${failed.length ? ` ${failed.length} did not go out.` : ''}`}
+            </Status>
+            {results.length > 0 && (
+              <ul className="divide-mortar flex flex-col divide-y text-[0.92rem]">
+                {results.map((r, i) => (
+                  <li key={`${r.doc}-${r.email}-${i}`} className="flex flex-wrap gap-x-3 py-1.5">
+                    <span className="font-semibold">{r.name}</span>
+                    <span>{REMIND_DOC[r.doc]}</span>
+                    {r.ok ? (
+                      <Badge tone="done">Sent to {r.email}</Badge>
+                    ) : (
+                      <span className="text-brick font-semibold">Not sent: {r.error}</span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+        {err && <ErrorStrip>{err}</ErrorStrip>}
       </div>
     </Card>
   );

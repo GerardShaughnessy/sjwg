@@ -58,7 +58,10 @@ export const SIGN_DOC_KINDS: { value: SignDocKind; label: string }[] = [
 
 const ALL_LABELS: { value: string; label: string }[] = [
   ...SIGN_DOC_KINDS,
-  ...ACCOUNT_DOCUMENTS.map((d) => ({ value: d.slug, label: `${d.title} (draft)` })),
+  ...ACCOUNT_DOCUMENTS.map((d) => ({
+    value: d.slug,
+    label: d.draft ? `${d.title} (draft)` : d.title,
+  })),
 ];
 
 export function isSignDocKind(v: string): v is SignDocKind {

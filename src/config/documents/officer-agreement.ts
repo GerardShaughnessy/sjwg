@@ -1,14 +1,14 @@
 import { p, ul, type GuildDocument } from './types';
 
 /**
- * DRAFT for attorney review. Not yet in effect. Sent to each officer with
- * their name, title, and duties merged in ({{name}}, {{title}}, {{duties}}).
+ * Approved 2026-11-29. Sent to each officer with their name, title, and
+ * duties merged in ({{name}}, {{title}}, {{duties}}).
  */
 export const officerAgreement: GuildDocument = {
   slug: 'officer-agreement',
   title: 'Officer Agreement',
-  version: '2026-11-24-draft',
-  draft: true,
+  version: '2026-11-29',
+  draft: false,
   summary:
     "What it means to serve as a Guild officer: the role and its duties, conduct, confidentiality, and the limits of an officer's authority.",
   signer: 'Signed by the officer:',

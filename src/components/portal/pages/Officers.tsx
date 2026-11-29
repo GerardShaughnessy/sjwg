@@ -6,7 +6,13 @@ import type { Session } from '@/lib/types';
 import InvitationsPanel from '../admin/InvitationsPanel';
 import { ErrorStrip, inputCls, Loading, msg, Status } from '../ui';
 import { Badge, Card, pBtn, pBtnQuiet } from '../layout';
-import { AgreementControls, DutiesEditor, MyAgreementLine, SendAllAgreements } from '../agreements';
+import {
+  AgreementControls,
+  DutiesEditor,
+  MyAgreementLine,
+  RemindEveryone,
+  SendAllAgreements,
+} from '../agreements';
 
 const initials = (name: string) =>
   name
@@ -71,6 +77,7 @@ export default function OfficersPage({ session }: { session: Session }) {
         </div>
       )}
       {admin && statuses.error && <ErrorStrip>{statuses.error}</ErrorStrip>}
+      {admin && <RemindEveryone />}
       {admin && statuses.data && (
         <SendAllAgreements kind="officer-agreement" statuses={statuses.data} who="officer" />
       )}

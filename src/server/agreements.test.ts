@@ -67,7 +67,9 @@ describe('merged agreements', () => {
   it('puts the name, title, and each duty into the officer agreement', () => {
     const { html, draft, title } = composeForSigning('officer-agreement', vars);
     expect(title).toBe('Officer Agreement');
-    expect(draft).toBe(true);
+    expect(draft).toBe(false);
+    expect(html).not.toContain('data-draft');
+    expect(html).not.toContain(DRAFT_NOTICE);
     expect(html).toContain('Pat Example');
     expect(html).toContain('The Officer will serve as Secretary of the Guild.');
     for (const d of vars.duties) expect(html).toContain(`<li>${d}</li>`);
@@ -86,12 +88,13 @@ describe('merged agreements', () => {
   it('needs a person to be sent', () => {
     expect(() => composeForSigning('officer-agreement')).toThrow();
   });
-  it('both are drafts and carry the DRAFT notice', () => {
+  it('the officer agreement is final; the board agreement is a draft with the DRAFT notice', () => {
+    expect(getDocText('officer-agreement')).toMatchObject({ draft: false, version: '2026-11-29' });
+    expect(getDocText('board-agreement')!.draft).toBe(true);
     for (const d of ACCOUNT_DOCUMENTS) {
-      expect(d.draft).toBe(true);
       const html = renderDocHtml(printableDoc(d));
-      expect(html).toContain(DRAFT_NOTICE);
-      expect(html).toContain('data-draft="true"');
+      expect(html.includes(DRAFT_NOTICE)).toBe(d.draft);
+      expect(html.includes('data-draft="true"')).toBe(d.draft);
       expect(html).not.toMatch(/—/);
       expect(html).not.toMatch(/\b(he|she|his|her|him)\b/i);
     }

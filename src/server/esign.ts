@@ -52,6 +52,8 @@ export interface SignRequestView {
   signedAt: string | null;
   signedName: string | null;
   voidedAt: string | null;
+  /** The version frozen into the document (for the packet, the Ethical Pledge's). */
+  docVersion: string | null;
   expiresAt: string;
   expired: boolean;
   hasPdf: boolean;
@@ -61,6 +63,7 @@ export interface SignRequestView {
  * Only the columns a list view needs: never the frozen document HTML, which
  * is large and only read when someone opens or signs a request.
  */
+const FIRST_VERSION_SQL = 'data-version="([^"]*)"';
 const VIEW_COLUMNS = {
   id: signRequests.id,
   docKind: signRequests.docKind,
@@ -78,8 +81,19 @@ const VIEW_COLUMNS = {
   voidedAt: signRequests.voidedAt,
   tokenExpiresAt: signRequests.tokenExpiresAt,
   signedPdfKey: signRequests.signedPdfKey,
+  // The first data-version in the frozen HTML: the document's own, or for the
+  // packet the Ethical Pledge's (Part 1). Read in SQL so the HTML stays put.
+  docVersion: sql<string | null>`substring(${signRequests.frozenHtml} from ${FIRST_VERSION_SQL})`,
 };
-type ViewRow = Pick<SignRow, keyof typeof VIEW_COLUMNS>;
+type ViewRow = Pick<SignRow, Exclude<keyof typeof VIEW_COLUMNS, 'docVersion'>> & {
+  docVersion?: string | null;
+  frozenHtml?: string;
+};
+
+/** The first data-version frozen into a document, as VIEW_COLUMNS reads it. */
+export function firstFrozenVersion(html: string): string | null {
+  return /data-version="([^"]*)"/.exec(html)?.[1] ?? null;
+}
 
 export function toView(r: ViewRow): SignRequestView {
   return {
@@ -98,6 +112,7 @@ export function toView(r: ViewRow): SignRequestView {
     signedAt: r.signedAt?.toISOString() ?? null,
     signedName: r.signedName,
     voidedAt: r.voidedAt?.toISOString() ?? null,
+    docVersion: r.docVersion ?? (r.frozenHtml ? firstFrozenVersion(r.frozenHtml) : null),
     expiresAt: r.tokenExpiresAt.toISOString(),
     expired: !r.signedAt && !r.voidedAt && isExpired(r.tokenExpiresAt),
     hasPdf: Boolean(r.signedPdfKey),
