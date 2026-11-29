@@ -82,6 +82,12 @@ describe('Admin guards', () => {
     expect(status(() => assertCanInvite(ADMIN, 'admin'))).toBeNull();
   });
 
+  it('only the Admin can revoke an officer invitation (L5)', () => {
+    expect(status(() => assertCanInvite(OFFICER, 'admin', 'revoke'))).toBe(403);
+    expect(status(() => assertCanInvite(OFFICER, 'member', 'revoke'))).toBeNull();
+    expect(status(() => assertCanInvite(ADMIN, 'admin', 'revoke'))).toBeNull();
+  });
+
   it('the user patch body is strict', () => {
     expect(userPatchSchema.safeParse({ title: '  Vice President ' }).data).toEqual({
       title: 'Vice President',

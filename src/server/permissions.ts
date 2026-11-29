@@ -2,9 +2,18 @@ import type { AppSession, Role } from './auth/server';
 import { badRequest, HttpError } from './http';
 
 /** Officers invite tradesmen. Only the Admin invites an officer. */
-export function assertCanInvite(by: AppSession, role: Role): void {
+export function assertCanInvite(
+  by: AppSession,
+  role: Role,
+  action: 'invite' | 'revoke' = 'invite',
+): void {
   if (role === 'admin' && !(by.role === 'admin' && by.siteAdmin))
-    throw new HttpError(403, 'Only the Admin can invite an officer. You can invite tradesmen.');
+    throw new HttpError(
+      403,
+      action === 'revoke'
+        ? 'Only the Admin can revoke an officer invitation.'
+        : 'Only the Admin can invite an officer. You can invite tradesmen.',
+    );
 }
 
 export interface UserPatch {

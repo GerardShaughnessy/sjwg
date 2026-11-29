@@ -114,12 +114,23 @@ export async function resend(id: string, by: AppSession) {
   );
 }
 
-export async function revoke(id: string) {
-  const [row] = await db()
-    .delete(invitations)
+/** Revoking an officer invitation is the Admin's call, like sending it. */
+export async function revoke(id: string, by: AppSession) {
+  const d = db();
+  const [row] = await d
+    .select({ role: invitations.role })
+    .from(invitations)
     .where(and(eq(invitations.id, id), isNull(invitations.acceptedAt)))
-    .returning();
+    .limit(1);
   if (!row) throw new HttpError(404, 'That invitation was not found, or it was already accepted.');
+  assertCanInvite(by, row.role, 'revoke');
+  const [gone] = await d
+    .delete(invitations)
+    .where(
+      and(eq(invitations.id, id), isNull(invitations.acceptedAt), eq(invitations.role, row.role)),
+    )
+    .returning({ id: invitations.id });
+  if (!gone) throw new HttpError(404, 'That invitation was not found, or it was already accepted.');
 }
 
 export async function markOpened(token: string) {
