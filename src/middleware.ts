@@ -1,4 +1,6 @@
 import { defineMiddleware } from 'astro:middleware';
+import type { APIContext, MiddlewareNext } from 'astro';
+import { withSecurityHeaders } from '@/server/security-headers';
 import {
   processAuthMiddleware,
   DEFAULT_AUTH_SKIP_ROUTES,
@@ -22,8 +24,12 @@ function isPublicException(method: string, pathname: string): boolean {
 }
 
 export const onRequest = defineMiddleware(async (context, next) => {
-  // Prerendered pages run this at build time. Nothing to do.
+  // Prerendered pages run this at build time. Netlify adds their headers.
   if (context.isPrerendered) return next();
+  return withSecurityHeaders(await gate(context, next));
+});
+
+async function gate(context: APIContext, next: MiddlewareNext): Promise<Response> {
   context.locals.session = null;
 
   const { pathname } = context.url;
@@ -104,4 +110,4 @@ export const onRequest = defineMiddleware(async (context, next) => {
     default:
       return withCookies(await next(), result.cookies);
   }
-});
+}
