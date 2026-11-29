@@ -525,10 +525,7 @@ export const agreements = {
       failed: string[];
       /** Emailed in the last ten minutes, so not sent again. */
       justMailed?: string[];
-    }>(
-      '/api/agreements/send-all',
-      json('POST', { kind }),
-    ),
+    }>('/api/agreements/send-all', json('POST', { kind })),
   resend: (requestId: string) =>
     mutate<{ emailed: boolean; replaced: boolean; message: string | null }>(
       `/api/sign/requests/${requestId}/resend`,
@@ -546,10 +543,7 @@ export const agreements = {
       results: RemindResult[];
       noEmail: RemindPreview['noEmail'];
       justMailed?: RemindPreview['justMailed'];
-    }>(
-      '/api/agreements/remind-all',
-      json('POST', {}),
-    ),
+    }>('/api/agreements/remind-all', json('POST', {})),
 };
 
 export type { RemindDoc, RemindAction } from '@/server/remind-plan';
@@ -778,8 +772,7 @@ export const emailList = {
     source: string;
     website?: string;
     formToken?: string;
-  }) =>
-    mutate<{ ok: true }>('/api/subscribe', json('POST', input)),
+  }) => mutate<{ ok: true }>('/api/subscribe', json('POST', input)),
   list: () => call<SubscriberView[]>('/api/subscribers'),
   csvUrl: '/api/subscribers/export.csv',
 };

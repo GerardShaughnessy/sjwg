@@ -87,7 +87,8 @@ export const memberUpdateSchema = memberAdminSchema.omit({ availability: true })
 });
 export type MemberUpdate = z.output<typeof memberUpdateSchema>;
 
-export const PLEDGE_FIRST_MESSAGE = 'Sign the Ethical Pledge first, then you can show your listing.';
+export const PLEDGE_FIRST_MESSAGE =
+  'Sign the Ethical Pledge first, then you can show your listing.';
 
 /**
  * Whether a save from My listing may leave the entry public. Turning it

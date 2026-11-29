@@ -39,7 +39,15 @@ describe('mayReplaceRsvp (an open form cannot overwrite a Yes)', () => {
 
 describe('requireFormToken (public forms need a signed token)', () => {
   it('covers every public form', () => {
-    for (const f of ['rsvp', 'subscribe', 'request', 'contact', 'partner', 'membership', 'interest'])
+    for (const f of [
+      'rsvp',
+      'subscribe',
+      'request',
+      'contact',
+      'partner',
+      'membership',
+      'interest',
+    ])
       expect(TOKEN_FORMS).toContain(f);
   });
   it('refuses a missing, fresh, or other-form token and strips a good one', () => {
