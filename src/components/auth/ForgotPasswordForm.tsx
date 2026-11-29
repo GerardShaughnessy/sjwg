@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { authClient } from '@/lib/auth-client';
 import { PrimaryButton, TextInput } from '@/components/forms/fields';
 import { isEmail } from '@/lib/validate';
-import { authMessage, NETWORK_MESSAGE } from './authErrors';
+import { authMessage, thrownAuthMessage } from './authErrors';
 
 export default function ForgotPasswordForm() {
   const [email, setEmail] = useState('');
@@ -24,9 +24,9 @@ export default function ForgotPasswordForm() {
         email: email.trim(),
         redirectTo: `${window.location.origin}/reset-password`,
       }));
-    } catch {
+    } catch (thrown) {
       setPending(false);
-      setError(NETWORK_MESSAGE);
+      setError(thrownAuthMessage(thrown, 'Could not send the link. Try again in a minute.'));
       return;
     }
     setPending(false);

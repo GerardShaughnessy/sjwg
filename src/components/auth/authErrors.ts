@@ -7,7 +7,11 @@ export function authMessage(
 ) {
   const code = err?.code ?? '';
   const msg = (err?.message ?? '').toLowerCase();
-  if (code === 'INVALID_EMAIL_OR_PASSWORD' || msg.includes('invalid email or password'))
+  if (
+    code === 'INVALID_EMAIL_OR_PASSWORD' ||
+    code === 'invalid_credentials' ||
+    msg.includes('invalid email or password')
+  )
     return 'That email and password do not match. Check both and try again.';
   if (code === 'USER_NOT_FOUND' || msg.includes('user not found'))
     return 'No member account uses that email. Ask a Guild officer if you need an invitation.';
@@ -21,6 +25,8 @@ export function authMessage(
     return 'Too many tries in a row. Wait a minute and try again.';
   if (msg.includes('fetch') || msg.includes('network'))
     return 'Could not reach the login service. Check your connection and try again.';
+  // A bare "HTTP 403 Forbidden" says nothing a person can act on.
+  if (/^http \d{3}\b/.test(msg)) return fallback;
   return err?.message && err.message.length < 140 ? err.message : fallback;
 }
 
@@ -36,6 +42,18 @@ export function loginReasonMessage(reason: string | null): string {
   return '';
 }
 
-/** A thrown signIn/reset call means the request never got an answer. */
+/** A thrown signIn/reset call with no HTTP status means the request never got an answer. */
 export const NETWORK_MESSAGE =
   'Could not reach the login service. Check your connection and try again.';
+
+/**
+ * The message for an auth call that threw. The Neon Auth client throws an
+ * AuthApiError (with the HTTP status) when the server answered with an error,
+ * such as a wrong password, and a plain TypeError when it never got an answer.
+ */
+export function thrownAuthMessage(err: unknown, fallback: string): string {
+  const e = err as { status?: unknown; code?: string; message?: string } | null;
+  if (!e || typeof e.status !== 'number' || e.status <= 0) return NETWORK_MESSAGE;
+  if (e.status === 429) return 'Too many tries in a row. Wait a minute and try again.';
+  return authMessage(e, fallback);
+}

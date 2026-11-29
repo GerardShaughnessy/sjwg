@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { authClient } from '@/lib/auth-client';
 import { PrimaryButton, TextInput } from '@/components/forms/fields';
-import { authMessage, NETWORK_MESSAGE } from './authErrors';
+import { authMessage, thrownAuthMessage } from './authErrors';
 
 export const MIN_PASSWORD = 10;
 
@@ -35,8 +35,8 @@ export default function ResetPasswordForm() {
     let error: Parameters<typeof authMessage>[0];
     try {
       ({ error } = await authClient().resetPassword({ newPassword: password, token }));
-    } catch {
-      setErrors({ form: NETWORK_MESSAGE });
+    } catch (err) {
+      setErrors({ form: thrownAuthMessage(err, 'Could not save the new password.') });
       setPending(false);
       return;
     }

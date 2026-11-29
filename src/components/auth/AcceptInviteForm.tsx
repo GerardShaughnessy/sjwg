@@ -3,7 +3,7 @@ import { signUpWithInvite } from '@/lib/auth-client';
 import { invitations } from '@/lib/api';
 import { PrimaryButton, Select, TextInput } from '@/components/forms/fields';
 import { COMMON_TRADES, OTHER_TRADE } from '@/lib/trades';
-import { authMessage } from './authErrors';
+import { authMessage, thrownAuthMessage } from './authErrors';
 import { MIN_PASSWORD } from './ResetPasswordForm';
 
 interface Props {
@@ -56,14 +56,18 @@ export default function AcceptInviteForm({ token, email, name: initialName, need
     }
     setErrors({});
     setPending(true);
-    const { error } = await signUpWithInvite({ email, password, name: name.trim(), token });
+    const failed =
+      'Could not create the account. Ask the officer who invited you to send a new link.';
+    let error: Parameters<typeof authMessage>[0];
+    try {
+      ({ error } = await signUpWithInvite({ email, password, name: name.trim(), token }));
+    } catch (thrown) {
+      setErrors({ form: thrownAuthMessage(thrown, failed) });
+      setPending(false);
+      return;
+    }
     if (error) {
-      setErrors({
-        form: authMessage(
-          error,
-          'Could not create the account. Ask the officer who invited you to send a new link.',
-        ),
-      });
+      setErrors({ form: authMessage(error, failed) });
       setPending(false);
       return;
     }

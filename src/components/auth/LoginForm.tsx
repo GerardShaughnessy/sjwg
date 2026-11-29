@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { authClient } from '@/lib/auth-client';
 import { FormStatus, PrimaryButton, TextInput } from '@/components/forms/fields';
-import { authMessage, loginReasonMessage, NETWORK_MESSAGE, safeNext } from './authErrors';
+import { authMessage, loginReasonMessage, safeNext, thrownAuthMessage } from './authErrors';
 
 /** Member log in. No sign-up link on purpose: membership is by invitation. */
 export default function LoginForm() {
@@ -27,8 +27,8 @@ export default function LoginForm() {
     let error: Parameters<typeof authMessage>[0];
     try {
       ({ error } = await authClient().signIn.email({ email: email.trim(), password }));
-    } catch {
-      setErrors({ form: NETWORK_MESSAGE });
+    } catch (err) {
+      setErrors({ form: thrownAuthMessage(err, 'Could not log in. Try again in a minute.') });
       setPending(false);
       return;
     }
