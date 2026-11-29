@@ -35,6 +35,14 @@ describe('verifyEvent', () => {
   it('rejects a tampered body', () => {
     expect(() => verifyEvent(payload.replace('2500', '25000'), header)).toThrow(/signature/i);
   });
+  it('does not echo the verification detail to the caller (L8)', () => {
+    try {
+      verifyEvent(payload.replace('2500', '25000'), header);
+      expect.unreachable();
+    } catch (err) {
+      expect((err as Error).message).toBe('Webhook signature failed.');
+    }
+  });
   it('rejects a missing signature', () => {
     expect(() => verifyEvent(payload, null)).toThrow(/signature/i);
   });

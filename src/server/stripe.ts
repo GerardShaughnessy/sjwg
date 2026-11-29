@@ -98,7 +98,9 @@ export function verifyEvent(rawBody: string, signature: string | null): Stripe.E
       requireEnv('STRIPE_WEBHOOK_SECRET'),
     );
   } catch (err) {
-    throw new HttpError(400, `Webhook signature failed: ${(err as Error).message}`);
+    // The detail stays in the server log; the caller learns only that it failed.
+    console.warn('[stripe] webhook signature failed', (err as Error).message);
+    throw new HttpError(400, 'Webhook signature failed.');
   }
 }
 
