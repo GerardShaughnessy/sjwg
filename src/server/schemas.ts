@@ -280,7 +280,14 @@ export const eventSchema = z
 export const sponsorSchema = z.object({
   name: trimmed(120).min(1, 'Give the sponsor a name.'),
   url: z
-    .union([z.literal(''), z.string().trim().url('Use a full web address, starting with https://')])
+    .union([
+      z.literal(''),
+      z
+        .string()
+        .trim()
+        .url('Use a full web address, starting with https://')
+        .refine((v) => /^https?:\/\//i.test(v), 'Use a full web address, starting with https://'),
+    ])
     .default(''),
   tier: z.enum(['partner', 'sponsor', 'supporter', 'in-kind']).default('sponsor'),
   logoAlt: trimmed(200).default(''),

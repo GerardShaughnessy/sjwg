@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formSchemas, issuesToFields, requestAnswersSchema } from './schemas';
+import { formSchemas, issuesToFields, requestAnswersSchema, sponsorSchema } from './schemas';
 
 const good = {
   trade: 'Plumbing',
@@ -109,5 +109,23 @@ describe('christmas rsvp', () => {
     expect(formSchemas.rsvp.safeParse({ ...ok, adults: 6, children: 4 }).success).toBe(true);
     expect(formSchemas.rsvp.safeParse({ ...ok, adults: 6, children: 5 }).success).toBe(false);
     expect(formSchemas.rsvp.safeParse({ ...ok, adults: 11, children: 0 }).success).toBe(false);
+  });
+});
+
+describe('sponsorSchema url (L3)', () => {
+  const base = { name: 'Acme' };
+  it('accepts http and https addresses, or none', () => {
+    expect(sponsorSchema.safeParse({ ...base, url: 'https://acme.example' }).success).toBe(true);
+    expect(sponsorSchema.safeParse({ ...base, url: 'http://acme.example' }).success).toBe(true);
+    expect(sponsorSchema.safeParse({ ...base, url: '' }).success).toBe(true);
+  });
+  it('refuses other schemes', () => {
+    for (const url of [
+      'javascript:alert(1)',
+      'data:text/html,hi',
+      'ftp://acme.example',
+      'mailto:a@b.co',
+    ])
+      expect(sponsorSchema.safeParse({ ...base, url }).success, url).toBe(false);
   });
 });

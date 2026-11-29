@@ -13,7 +13,11 @@ interface Props {
 }
 const { tone = 'stone', heading = 'Sponsors and Partners' } = Astro.props;
 
-const all = (await getCollection('sponsors')).map((s) => s.data);
+// Only http(s) links, even for a row saved before the form required it.
+const all = (await getCollection('sponsors')).map((s) => ({
+  ...s.data,
+  url: /^https?:\/\//i.test(s.data.url) ? s.data.url : '',
+}));
 const TIERS: { key: (typeof all)[number]['tier']; label: string }[] = [
   { key: 'partner', label: 'Partners' },
   { key: 'sponsor', label: 'Sponsors' },
