@@ -47,7 +47,7 @@ export function donationAcknowledgment(o: {
   const gs =
     o.fmvCents > 0
       ? `In return for this gift you received the following, with a good-faith estimate of their fair market value of ${dollars(o.fmvCents)}: ${o.benefits.join('; ')}. ${excess}`
-      : 'No goods or services were provided in exchange for this contribution.';
+      : 'No goods or services were provided in exchange for this contribution, other than intangible religious benefits.';
   const body = `${o.donorName},
 
 Thank you. ${org} received your ${o.recurring ? 'monthly ' : ''}gift of ${dollars(o.amountCents)} on ${dateLine(o.receivedAt)}${o.tierName ? ` at the ${o.tierName} level` : ''}.

@@ -24,8 +24,10 @@ export const PATCH: APIRoute = route(async (ctx) => {
       ...(patch.status !== undefined ? { status: patch.status } : {}),
       ...(patch.note !== undefined ? { note: patch.note } : {}),
       ...(patch.expiresOn !== undefined ? { expiresOn: patch.expiresOn } : {}),
-      reviewedBy: by.userId,
-      reviewedAt: new Date(),
+      // A note alone is not a review: it keeps who approved or rejected it.
+      ...(patch.status !== undefined || patch.expiresOn !== undefined
+        ? { reviewedBy: by.userId, reviewedAt: new Date() }
+        : {}),
     })
     .where(eq(documents.id, doc.id))
     .returning();

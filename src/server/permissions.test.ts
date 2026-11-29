@@ -182,6 +182,16 @@ describe('proof of insurance is reviewed by site Admins only', () => {
     expect(status(() => assertCanReviewDoc(OFFICER, license, { status: 'verified' }))).toBeNull();
   });
 
+  it('does not let an Admin approve their own proof of insurance', () => {
+    const own = { kind: 'insurance', expiresOn: '2030-01-01', ownerId: 'm1' };
+    const me = { ...ADMIN, memberId: 'm1' };
+    expect(status(() => assertCanReviewDoc(me, own, { status: 'verified' }))).toBe(403);
+    expect(status(() => assertCanReviewDoc(me, own, { note: 'Uploaded the renewal' }))).toBeNull();
+    expect(
+      status(() => assertCanReviewDoc({ ...ADMIN, memberId: 'm2' }, own, { status: 'verified' })),
+    ).toBeNull();
+  });
+
   it('only the site Admin deletes insurance as an officer', () => {
     expect(status(() => assertCanDeleteDoc(OFFICER, insurance))).toBe(403);
     expect(status(() => assertCanDeleteDoc(ADMIN, insurance))).toBeNull();

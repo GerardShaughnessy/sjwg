@@ -303,9 +303,9 @@ function InsuranceSlot({ documents }: { documents: MemberDoc[] | null }) {
 
   const today = guildToday();
   const mine = (documents ?? []).filter((d) => d.kind === 'insurance');
-  // Show the copy that counts: an approved, unexpired one first, else the newest.
-  const current =
-    mine.find((d) => insuranceStatus(d, today) === 'approved' && d.expiresOn) ?? mine[0] ?? null;
+  // Show the newest upload, so a pending or not-approved renewal and its note are visible.
+  // The badge still counts an older approved copy until it expires.
+  const current = mine[0] ?? null;
   const insured = isInsured(mine, today);
 
   async function upload(e: React.FormEvent) {

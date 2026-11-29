@@ -139,14 +139,17 @@ export const LAST_ADMIN_MESSAGE = 'The Guild needs an Admin. Make another office
  * officer's to review.
  */
 export function assertCanReviewDoc(
-  by: Pick<AppSession, 'role' | 'siteAdmin'>,
-  doc: { kind: string; expiresOn: string | null },
+  by: Pick<AppSession, 'role' | 'siteAdmin'> & { memberId?: string | null },
+  doc: { kind: string; expiresOn: string | null; ownerId?: string },
   patch: { status?: string; note?: string; expiresOn?: string | null },
 ): void {
   if (doc.kind !== 'insurance') return;
   const isAdmin = by.role === 'admin' && by.siteAdmin;
-  if (!isAdmin && (patch.status !== undefined || patch.expiresOn !== undefined))
+  const decides = patch.status !== undefined || patch.expiresOn !== undefined;
+  if (!isAdmin && decides)
     throw new HttpError(403, 'Only a site Admin can approve or reject proof of insurance.');
+  if (decides && by.memberId && doc.ownerId && by.memberId === doc.ownerId)
+    throw new HttpError(403, 'Another Admin needs to review your own proof of insurance.');
   const expiresOn = patch.expiresOn !== undefined ? patch.expiresOn : doc.expiresOn;
   if (patch.status === 'verified' && !expiresOn)
     throw badRequest('Add the policy expiration date before approving.', {
