@@ -1,13 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { ApiError, rsvp, type RsvpStatus } from '@/lib/api';
 import { isEmail, isPhone, required } from '@/lib/validate';
+import { useFormToken } from '@/lib/form-token';
 import { FormStatus, PrimaryButton, TextInput } from './fields';
 
 /**
  * Christmas party RSVP: Yes or No, no Maybe. A Yes gives the number of adults
  * and children; the party closes when the head count reaches capacity.
- * Answering again with the same email replaces the earlier answer.
+ * A Yes already on the list is not replaced from this form; the guest emails
+ * hello@sjwg.org to change it. One RSVP brings up to 10 people.
  */
+/** Most people one RSVP can bring, adults and children together (the server checks too). */
+const MAX_PARTY = 10;
+
 export default function RsvpForm() {
   const [status, setStatus] = useState<RsvpStatus | null>(null);
   const [v, setV] = useState({ name: '', email: '', phone: '', adults: '1', children: '0' });
@@ -19,6 +24,7 @@ export default function RsvpForm() {
   const [honey, setHoney] = useState('');
   const formRef = useRef<HTMLFormElement>(null);
   const doneRef = useRef<HTMLHeadingElement>(null);
+  const formToken = useFormToken('rsvp');
 
   useEffect(() => {
     rsvp
@@ -38,6 +44,8 @@ export default function RsvpForm() {
     else if (!isPhone(v.phone)) e.phone = 'Ten digits with area code.';
     if (!attending) e.attending = 'Yes or no?';
     if (attending === 'yes' && total < 1) e.adults = 'How many are coming?';
+    else if (attending === 'yes' && total > MAX_PARTY)
+      e.adults = `Up to ${MAX_PARTY} people on one RSVP. For a bigger group, email hello@sjwg.org.`;
     return e;
   }
 
@@ -59,6 +67,7 @@ export default function RsvpForm() {
         adults: attending === 'yes' ? Number(v.adults) || 0 : 0,
         children: attending === 'yes' ? Number(v.children) || 0 : 0,
         website: honey,
+        formToken: await formToken.ensure(),
       });
       setStatus(s);
       setDone(attending);
@@ -83,7 +92,7 @@ export default function RsvpForm() {
         </h3>
         <p className="mt-3 leading-relaxed">
           {done === 'yes'
-            ? `We have you down for ${total} ${total === 1 ? 'guest' : 'guests'}. If your plans change, RSVP again with the same email and we'll update it.`
+            ? `We have you down for ${total} ${total === 1 ? 'guest' : 'guests'}. If your plans change, email hello@sjwg.org and we'll update it.`
             : 'We will miss you. If your plans change, RSVP again with the same email.'}
         </p>
       </div>
@@ -182,7 +191,7 @@ export default function RsvpForm() {
             label="Adults"
             type="number"
             min={0}
-            max={20}
+            max={MAX_PARTY}
             inputMode="numeric"
             value={v.adults}
             error={errors.adults}
@@ -193,7 +202,7 @@ export default function RsvpForm() {
             label="Children"
             type="number"
             min={0}
-            max={20}
+            max={MAX_PARTY}
             inputMode="numeric"
             value={v.children}
             error={errors.children}

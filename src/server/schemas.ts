@@ -97,6 +97,9 @@ const phoneField = trimmed(40)
 const honeypot = z.string().max(0, 'Leave that field empty.').optional();
 
 /** Field ids match the FieldSpec lists on the contact and get-involved pages. */
+/** Most people one Christmas RSVP can bring (CHRISTMAS.maxParty). */
+export const RSVP_MAX_PARTY = 10;
+
 export const formSchemas = {
   contact: z.object({
     name: trimmed(120).min(1, 'Tell us your name.'),
@@ -163,13 +166,19 @@ export const formSchemas = {
             });
         }),
       attending: z.enum(['yes', 'no'], { message: 'Yes or no?' }),
-      adults: z.coerce.number().int().min(0).max(20).default(0),
-      children: z.coerce.number().int().min(0).max(20).default(0),
+      adults: z.coerce.number().int().min(0).max(10).default(0),
+      children: z.coerce.number().int().min(0).max(10).default(0),
       website: honeypot,
     })
     .superRefine((v, ctx) => {
       if (v.attending === 'yes' && v.adults + v.children < 1)
         ctx.addIssue({ code: 'custom', path: ['adults'], message: 'How many are coming?' });
+      if (v.attending === 'yes' && v.adults + v.children > RSVP_MAX_PARTY)
+        ctx.addIssue({
+          code: 'custom',
+          path: ['adults'],
+          message: `Up to ${RSVP_MAX_PARTY} people on one RSVP. For a bigger group, email hello@sjwg.org.`,
+        });
     }),
 } as const;
 export type FormKind = keyof typeof formSchemas;

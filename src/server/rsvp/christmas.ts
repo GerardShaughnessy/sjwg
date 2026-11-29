@@ -1,6 +1,8 @@
 import { asc, eq } from 'drizzle-orm';
 import { db } from '@/server/db/client';
 import { formSubmissions } from '@/server/db/schema';
+import type { AppSession } from '@/server/auth/session';
+import { RSVP_MAX_PARTY } from '@/server/schemas';
 
 /** The 2026 Christmas party. Temporary: delete with /christmas after the party. */
 export const CHRISTMAS = {
@@ -8,7 +10,27 @@ export const CHRISTMAS = {
   capacity: 100,
   /** RSVPs close at the end of the party day, St. Louis time. */
   closesAt: new Date('2026-12-21T06:00:00Z'),
+  /** Most people one RSVP can bring, adults and children together. */
+  maxParty: RSVP_MAX_PARTY,
 };
+
+export const ALREADY_ON_LIST =
+  "You're already on the list for the party. To change your RSVP, email hello@sjwg.org and we'll update it.";
+
+/**
+ * Whether a new answer may replace this email's earlier one. A Yes already on
+ * the list is kept unless the guest is signed in with that email, or an
+ * officer is making the change.
+ */
+export function mayReplaceRsvp(
+  earlier: Pick<RsvpRow, 'attending'> | undefined,
+  email: string,
+  session: Pick<AppSession, 'email' | 'role'> | null | undefined,
+): boolean {
+  if (!earlier || earlier.attending !== 'yes') return true;
+  if (!session) return false;
+  return session.role === 'admin' || session.email.toLowerCase() === email.toLowerCase();
+}
 
 export interface RsvpRow {
   name: string;

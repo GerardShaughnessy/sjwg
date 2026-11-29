@@ -4,11 +4,18 @@ import { formSubmissions } from '@/server/db/schema';
 import { sendEmail } from '@/server/email/send';
 import { formNotification } from '@/server/email/templates/account';
 import { recipientsFor } from '@/config/contact-routing';
-import { badRequest, clientIp, json, rateLimit, readJson, route } from '@/server/http';
+import { badRequest, clientIp, HttpError, json, rateLimit, readJson, route } from '@/server/http';
+import { enforceDurableLimits, requireFormToken } from '@/server/form-guard';
 import { hashIp } from '@/server/refs';
 import { formSchemas, parseOrThrow } from '@/server/schemas';
 import { addSubscriber } from '@/server/db/queries/subscribers';
-import { CHRISTMAS, christmasRsvps, headCount } from '@/server/rsvp/christmas';
+import {
+  ALREADY_ON_LIST,
+  CHRISTMAS,
+  christmasRsvps,
+  headCount,
+  mayReplaceRsvp,
+} from '@/server/rsvp/christmas';
 import { eq } from 'drizzle-orm';
 
 export const prerender = false;
@@ -28,8 +35,25 @@ export const POST: APIRoute = route(async (ctx) => {
   const ip = clientIp(ctx);
   if (!rateLimit(`rsvp:${ip ?? 'none'}`, 8, 10 * 60 * 1000))
     throw badRequest('Too many RSVPs in a row. Wait a few minutes and try again.');
+  requireFormToken('rsvp', raw);
   const data = parseOrThrow(formSchemas.rsvp, raw);
   const email = data.email.toLowerCase();
+  const ipHash = hashIp(ip);
+  await enforceDurableLimits({
+    table: formSubmissions,
+    createdAt: formSubmissions.createdAt,
+    ipHashCol: formSubmissions.ipHash,
+    ipHash,
+    emailCol: formSubmissions.email,
+    email,
+    scope: eq(formSubmissions.kind, 'rsvp'),
+    limits: { perIp: 10, perEmail: 3, total: 300 },
+    messages: {
+      ip: 'We already have several RSVPs from you today. Email hello@sjwg.org if you need to change one.',
+      email:
+        'We already have a few RSVPs from this email today. Email hello@sjwg.org if you need to change it.',
+    },
+  });
   const party = data.attending === 'yes' ? data.adults + data.children : 0;
   if (data.attending === 'no') {
     data.adults = 0;
@@ -38,7 +62,12 @@ export const POST: APIRoute = route(async (ctx) => {
   if (Date.now() > CHRISTMAS.closesAt.getTime())
     throw badRequest('RSVPs for the party are closed.');
   const rows = await christmasRsvps();
-  // His own earlier Yes doesn't count against him when he changes it.
+  // Anyone can type any email, so a Yes already on the list is not replaced
+  // from the open form. The guest (signed in) or an officer can change it.
+  const earlier = rows.find((r) => r.email === email);
+  if (!mayReplaceRsvp(earlier, email, ctx.locals.session))
+    throw new HttpError(409, ALREADY_ON_LIST);
+  // Their own earlier Yes doesn't count against them when they change it.
   const others = headCount(rows, email);
   if (party > 0 && others + party > CHRISTMAS.capacity) {
     const left = Math.max(0, CHRISTMAS.capacity - others);
@@ -51,10 +80,10 @@ export const POST: APIRoute = route(async (ctx) => {
   const payload = { event: CHRISTMAS.event, ...data, email, website: undefined };
   const [row] = await db()
     .insert(formSubmissions)
-    .values({ kind: 'rsvp', payload, email, name: data.name, ipHash: hashIp(ip) })
+    .values({ kind: 'rsvp', payload, email, name: data.name, ipHash })
     .returning({ id: formSubmissions.id });
   // Every RSVP, Yes or No, joins the Guild email list; the form says so.
-  await addSubscriber({ email, name: data.name, source: 'christmas-rsvp', ipHash: hashIp(ip) });
+  await addSubscriber({ email, name: data.name, source: 'christmas-rsvp', ipHash });
   const yes = others + party;
   {
     const to = recipientsFor('rsvp');

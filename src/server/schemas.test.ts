@@ -104,4 +104,10 @@ describe('christmas rsvp', () => {
     expect(formSchemas.rsvp.safeParse({ ...base, phone: '12' }).success).toBe(false);
     expect(formSchemas.rsvp.safeParse({ ...base, phone: '(314) 555-0147' }).success).toBe(true);
   });
+  it('caps one RSVP at 10 people in all', () => {
+    const ok = { ...base, phone: '(314) 555-0147' };
+    expect(formSchemas.rsvp.safeParse({ ...ok, adults: 6, children: 4 }).success).toBe(true);
+    expect(formSchemas.rsvp.safeParse({ ...ok, adults: 6, children: 5 }).success).toBe(false);
+    expect(formSchemas.rsvp.safeParse({ ...ok, adults: 11, children: 0 }).success).toBe(false);
+  });
 });

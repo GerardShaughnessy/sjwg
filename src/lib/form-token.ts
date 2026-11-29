@@ -18,6 +18,17 @@ async function fetchToken(form: string): Promise<Held | null> {
   }
 }
 
+export type TokenForm =
+  | 'directory'
+  | 'aid'
+  | 'rsvp'
+  | 'subscribe'
+  | 'request'
+  | 'contact'
+  | 'partner'
+  | 'membership'
+  | 'interest';
+
 /**
  * Fetches a signed spam-check token when a public form opens. The server
  * refuses submissions that come back too fast or without one. Call `ensure()`
@@ -26,7 +37,7 @@ async function fetchToken(form: string): Promise<Held | null> {
  * token is fresh it waits out the rest of the minimum age, so a person never
  * sees "too fast" and never loses a filled form.
  */
-export function useFormToken(form: 'directory' | 'aid') {
+export function useFormToken(form: TokenForm) {
   const held = useRef<Held | null>(null);
   useEffect(() => {
     void fetchToken(form).then((h) => {
