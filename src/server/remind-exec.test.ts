@@ -71,7 +71,7 @@ describe('carrying out the reminder plan', () => {
     });
   });
 
-  it('goes one at a time, voids before replacing, and keeps going past a failure', async () => {
+  it('runs every row, voids before replacing, and keeps going past a failure', async () => {
     const plan: RemindPlan = {
       noEmail: [],
       rows: [
@@ -82,13 +82,17 @@ describe('carrying out the reminder plan', () => {
       ],
     };
     const out = await executeReminderPlan(plan, ADMIN);
-    expect(m.calls).toEqual([
-      'resend r1',
-      'send bad@example.com',
-      'void r2',
-      'send new@example.com',
-      'send pat@example.com',
-    ]);
+    // Two run at a time, so only the per-row order is fixed: void before its replacement.
+    expect([...m.calls].sort()).toEqual(
+      [
+        'resend r1',
+        'send bad@example.com',
+        'void r2',
+        'send new@example.com',
+        'send pat@example.com',
+      ].sort(),
+    );
+    expect(m.calls.indexOf('void r2')).toBeLessThan(m.calls.indexOf('send new@example.com'));
     expect(out.map((r) => r.ok)).toEqual([true, false, true, true]);
     expect(out[1].error).toBe('Mail is down.');
     // The Admin is the actor on every send, resend, and void (sign_events).
@@ -96,7 +100,7 @@ describe('carrying out the reminder plan', () => {
     expect(m.voidSignRequest).toHaveBeenCalledWith('r2', ADMIN);
     for (const [input] of m.sendForSignature.mock.calls) expect(input.sentBy).toBe(ADMIN);
     // The officer agreement is merged with the person's title.
-    const officer = m.sendForSignature.mock.calls[2][0];
+    const officer = m.sendForSignature.mock.calls.find(([i]) => i.docKind === 'officer-agreement')![0];
     expect(officer).toMatchObject({ docKind: 'officer-agreement', userId: 'u1' });
     expect(officer.vars.title).toBe('Secretary');
   });

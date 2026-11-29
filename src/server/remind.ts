@@ -119,27 +119,37 @@ export async function executeReminderPlan(plan: RemindPlan, by: By): Promise<Rem
   if (plan.rows.some((r) => r.userId)) {
     for (const u of await db().select().from(appUsers)) users.set(u.id, u as RemindUser);
   }
-  const results: RemindResult[] = [];
-  for (const row of plan.rows) {
+  // Two at a time: fast enough to finish well inside a function's time limit,
+  // and within the email provider's rate limit. Results keep the plan's order.
+  const results: RemindResult[] = new Array(plan.rows.length);
+  let next = 0;
+  async function worker() {
+    while (next < plan.rows.length) {
+      const i = next++;
+      results[i] = await runOne(plan.rows[i]);
+    }
+  }
+  async function runOne(row: (typeof plan.rows)[number]): Promise<RemindResult> {
     const base = { doc: row.doc, action: row.action, name: row.name };
     try {
       const out = await runRow(row, by, users);
-      results.push({
+      return {
         ...base,
         email: out.email,
         ok: out.emailed,
         error: out.emailed ? null : (out.error ?? 'The email could not be sent.'),
-      });
+      };
     } catch (err) {
       console.error('[remind] could not send', row.doc, 'to', row.userId ?? row.memberId, err);
-      results.push({
+      return {
         ...base,
         email: row.email,
         ok: false,
         error: err instanceof Error ? err.message : 'Something went wrong.',
-      });
+      };
     }
   }
+  await Promise.all([worker(), worker()]);
   return results;
 }
 
