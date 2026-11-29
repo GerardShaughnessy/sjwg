@@ -8,6 +8,7 @@ import { HttpError } from '../../http';
 import type { AppSession } from '../../auth/server';
 import { createMember } from './members';
 import { assertCanInvite } from '../../permissions';
+import { mayLinkAuthUser } from '../../auth/proxy-rules';
 
 export const INVITE_TTL_MS = 7 * 24 * 3600 * 1000;
 
@@ -140,9 +141,28 @@ export async function markOpened(token: string) {
  * invitation that is not tied to an existing entry gets a new private entry,
  * so the man lands in My entry ready to finish it himself.
  */
+/**
+ * When Neon Auth made this login. Read from neon_auth.user in our own
+ * database; if that cannot be read, the createdAt Neon Auth put in the
+ * server-side session is used. Null when neither is known.
+ */
+async function authUserCreatedAt(id: string, fromSession?: Date | string | null) {
+  try {
+    const res = await db().execute(
+      sql`select (extract(epoch from "createdAt") * 1000)::bigint::text as ms
+          from neon_auth."user" where id::text = ${id} limit 1`,
+    );
+    const ms = Number((res.rows?.[0] as { ms?: string } | undefined)?.ms);
+    if (Number.isFinite(ms) && ms > 0) return new Date(ms);
+  } catch (err) {
+    console.error('[invitations] could not read neon_auth.user', err);
+  }
+  return fromSession ? new Date(fromSession) : null;
+}
+
 export async function complete(
   token: string,
-  authUser: { id: string; email: string; name?: string | null },
+  authUser: { id: string; email: string; name?: string | null; createdAt?: Date | string | null },
   setup: { trade: string; phone: string } = { trade: '', phone: '' },
 ) {
   const d = db();
@@ -164,6 +184,20 @@ export async function complete(
     .limit(1);
   if (existing?.disabled)
     throw new HttpError(403, "This account is disabled. Ask the Guild's Admin.");
+  // A login made before this invitation was sent was not made from it:
+  // someone may have registered the address first. An account already linked
+  // to the Guild, or to this invitation, is the exception.
+  if (
+    !mayLinkAuthUser({
+      authCreatedAt: await authUserCreatedAt(authUser.id, authUser.createdAt),
+      invitationCreatedAt: row.createdAt,
+      alreadyLinked: Boolean(existing) || row.authUserId === authUser.id,
+    })
+  )
+    throw new HttpError(
+      403,
+      'This login was made before your invitation was sent, so it cannot be linked. Ask the officer who invited you for help.',
+    );
   let memberId = row.memberId;
   if (!memberId && (row.role === 'member' || setup.trade)) {
     if (!setup.trade) throw new HttpError(400, 'Pick your trade.', { trade: 'Pick your trade.' });

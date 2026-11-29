@@ -21,7 +21,12 @@ export const POST: APIRoute = route(async (ctx) => {
     );
   const user = await complete(
     token,
-    { id: upstream.user.id, email: upstream.user.email, name: upstream.user.name },
+    {
+      id: upstream.user.id,
+      email: upstream.user.email,
+      name: upstream.user.name,
+      createdAt: upstream.user.createdAt,
+    },
     { trade, phone },
   );
   return json({ ok: true, role: user.role });
