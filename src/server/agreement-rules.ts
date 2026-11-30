@@ -84,7 +84,7 @@ export function pledgeCountsForPublishing(r: {
   docKind: string;
   status: string;
   signedAt: Date | string | null;
-  voidedAt: Date | string | null;
+  voidedAt?: Date | string | null;
 }): boolean {
   return (
     (PLEDGE_DOC_KINDS as readonly string[]).includes(r.docKind) &&
@@ -99,7 +99,7 @@ export function countsAsSigned(r: {
   docKind: string;
   status: string;
   signedAt: Date | string | null;
-  voidedAt: Date | string | null;
+  voidedAt?: Date | string | null;
   docVersion?: string | null;
 }): boolean {
   if (!r.signedAt || r.voidedAt || r.status === 'voided') return false;
