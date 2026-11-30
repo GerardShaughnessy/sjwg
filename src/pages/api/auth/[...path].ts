@@ -36,10 +36,7 @@ const handler: APIRoute = async (ctx) => {
     sameSite: c.sameSite,
     log: c.log,
   });
-  if (isResetRequest(ctx.request.method, path)) {
-    if (!res.ok) console.warn(`[auth] password reset request answered ${res.status} upstream`);
-    return normalizeResetResponse(res);
-  }
+  if (isResetRequest(ctx.request.method, path)) return normalizeResetResponse(res);
   return res;
 };
 

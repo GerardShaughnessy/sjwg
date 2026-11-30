@@ -39,24 +39,50 @@ export const RESET_SENT_BODY = {
   message: 'If this email has an account, a reset link is on its way.',
 } as const;
 
+export const RESET_FAILED_MESSAGE =
+  "We couldn't send the reset email right now. Try again in a few minutes.";
+
+/** An upstream answer that only means "no account uses that email". */
+export function isUserNotFound(status: number, body: string): boolean {
+  if (status === 404) return true;
+  if (status < 400 || status >= 500) return false;
+  let code = '';
+  let message = body;
+  try {
+    const j = JSON.parse(body) as { code?: unknown; message?: unknown; error?: unknown };
+    code = typeof j.code === 'string' ? j.code : '';
+    message = [j.message, j.error].filter((x) => typeof x === 'string').join(' ');
+  } catch {
+    // Not JSON: look at the text itself.
+  }
+  return /^USER_NOT_FOUND$/i.test(code) || /user (was )?not found|no user/i.test(message);
+}
+
 /**
- * The same answer for a known and an unknown email. A rate limit (429) or an
- * outage (5xx) passes through as a generic error, since neither says anything
- * about the email; everything else becomes the same 200.
+ * The same answer for a known and an unknown email: success, and an upstream
+ * "user not found", both become the same 200. A rate limit (429) says to
+ * wait. Anything else (another 4xx, or a 5xx) is a real failure: it passes
+ * through as a generic message, and the detail goes to the server log only.
  */
-export function normalizeResetResponse(upstream: Response): Response {
+export async function normalizeResetResponse(
+  upstream: Response,
+  log: (msg: string) => void = (m) => console.warn(m),
+): Promise<Response> {
   const headers = { 'content-type': 'application/json', 'cache-control': 'no-store' };
+  if (upstream.ok) return new Response(JSON.stringify(RESET_SENT_BODY), { status: 200, headers });
   if (upstream.status === 429)
     return new Response(
       JSON.stringify({ message: 'Too many tries. Wait a few minutes and try again.' }),
       { status: 429, headers },
     );
-  if (upstream.status >= 500)
-    return new Response(
-      JSON.stringify({ message: 'Could not send the link. Try again in a minute.' }),
-      { status: 502, headers },
-    );
-  return new Response(JSON.stringify(RESET_SENT_BODY), { status: 200, headers });
+  const body = await upstream.text().catch(() => '');
+  if (isUserNotFound(upstream.status, body))
+    return new Response(JSON.stringify(RESET_SENT_BODY), { status: 200, headers });
+  log(`[auth] password reset failed upstream: ${upstream.status} ${body.slice(0, 500)}`);
+  return new Response(JSON.stringify({ message: RESET_FAILED_MESSAGE }), {
+    status: upstream.status >= 500 ? 502 : upstream.status,
+    headers,
+  });
 }
 
 /**

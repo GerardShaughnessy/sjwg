@@ -4,6 +4,7 @@ import {
   mayLinkAuthUser,
   normalizeAuthPath,
   normalizeResetResponse,
+  RESET_FAILED_MESSAGE,
   RESET_SENT_BODY,
   signUpDecision,
 } from './proxy-rules';
@@ -44,20 +45,39 @@ describe('password reset answers (L6)', () => {
     expect(isResetRequest('POST', 'reset-password')).toBe(false);
   });
   it('gives a known and an unknown email the same status and body', async () => {
-    const known = normalizeResetResponse(new Response('{"status":true}', { status: 200 }));
-    const unknown = normalizeResetResponse(
+    const known = await normalizeResetResponse(new Response('{"status":true}', { status: 200 }));
+    const unknown = await normalizeResetResponse(
       new Response('{"code":"USER_NOT_FOUND","message":"User not found"}', { status: 400 }),
     );
-    expect(known.status).toBe(200);
-    expect(unknown.status).toBe(200);
-    expect(await known.json()).toEqual(RESET_SENT_BODY);
-    expect(await unknown.json()).toEqual(RESET_SENT_BODY);
+    const missing = await normalizeResetResponse(new Response('', { status: 404 }));
+    for (const r of [known, unknown, missing]) {
+      expect(r.status).toBe(200);
+      expect(await r.json()).toEqual(RESET_SENT_BODY);
+    }
   });
-  it('passes a rate limit and an outage through as generic errors', async () => {
-    expect(normalizeResetResponse(new Response('', { status: 429 })).status).toBe(429);
-    const down = normalizeResetResponse(new Response('secret detail', { status: 500 }));
+  it('passes a rate limit through, and other failures as a generic message', async () => {
+    const quiet = () => {};
+    expect((await normalizeResetResponse(new Response('', { status: 429 }), quiet)).status).toBe(
+      429,
+    );
+    const logged: string[] = [];
+    const down = await normalizeResetResponse(new Response('secret detail', { status: 500 }), (m) =>
+      logged.push(m),
+    );
     expect(down.status).toBe(502);
-    expect(await down.text()).not.toContain('secret');
+    const text = await down.text();
+    expect(text).not.toContain('secret');
+    expect(JSON.parse(text).message).toBe(RESET_FAILED_MESSAGE);
+    expect(logged[0]).toContain('secret detail');
+    // A 4xx that is not "user not found" (say, a bad redirect) is not hidden as success.
+    const bad = await normalizeResetResponse(
+      new Response('{"code":"INVALID_REDIRECT_URL","message":"Invalid redirectTo"}', {
+        status: 400,
+      }),
+      quiet,
+    );
+    expect(bad.status).toBe(400);
+    expect((await bad.json()).message).toBe(RESET_FAILED_MESSAGE);
   });
 });
 
