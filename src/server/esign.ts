@@ -167,6 +167,8 @@ async function emailLink(row: SignRow, token: string, by: string) {
       draft: isDraftHtml(row.frozenHtml),
     }),
     template: 'sign-request',
+    // The email says "reply to this email" to sign on paper.
+    replyTo: GUILD_COPY_EMAIL,
     related: { type: 'sign_request', id: row.id },
   });
   const ok = mail.status === 'sent';
@@ -504,6 +506,7 @@ export async function completeSignature(
         hasPdf: Boolean(pdf),
       }),
       template: 'sign-completed',
+      replyTo: GUILD_COPY_EMAIL,
       related: { type: 'sign_request', id: signed.id },
       ...(pdf
         ? { attachments: [{ filename: pdfFilename(signed), content: Buffer.from(pdf) }] }
