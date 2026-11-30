@@ -100,19 +100,28 @@ export async function getDocument(id: string): Promise<DocRow | null> {
   return row ?? null;
 }
 
-/** The file as a download. Never cached publicly; always served as an attachment. */
+/**
+ * Headers for a private document. Images open in the browser, sandboxed. A
+ * PDF (or anything else) downloads: Chrome's PDF viewer shows a blank page
+ * under a sandbox policy, and a download needs no sandbox. Never cached.
+ */
+export function documentHeaders(contentType: string, filename: string): Record<string, string> {
+  const inline = contentType.startsWith('image/');
+  const safe = filename.replace(/[^\x20-\x7e]|["\\]/g, '_');
+  const headers: Record<string, string> = {
+    'content-type': contentType,
+    'content-disposition': `${inline ? 'inline' : 'attachment'}; filename="${safe}"; filename*=UTF-8''${encodeURIComponent(filename)}`,
+    'x-content-type-options': 'nosniff',
+    'cache-control': 'private, no-store',
+  };
+  if (inline) headers['content-security-policy'] = 'sandbox';
+  return headers;
+}
+
 export async function documentResponse(doc: DocRow): Promise<Response | null> {
   const blob = await readBlob(doc.blobKey);
   if (!blob) return null;
-  return new Response(blob.bytes, {
-    headers: {
-      'content-type': doc.contentType,
-      'content-disposition': `inline; filename="${doc.filename.replace(/[^\x20-\x7e]|["\\]/g, '_')}"; filename*=UTF-8''${encodeURIComponent(doc.filename)}`,
-      'x-content-type-options': 'nosniff',
-      'cache-control': 'private, no-store',
-      'content-security-policy': 'sandbox',
-    },
-  });
+  return new Response(blob.bytes, { headers: documentHeaders(doc.contentType, doc.filename) });
 }
 
 export async function deleteDocument(doc: DocRow): Promise<void> {
