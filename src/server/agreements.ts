@@ -1,5 +1,11 @@
 import { eq } from 'drizzle-orm';
-import { isAccountDocKind, PACKET_KIND, type AccountDocKind } from '@/config/documents';
+import {
+  BLANK_VARS,
+  composeForSigning,
+  isAccountDocKind,
+  PACKET_KIND,
+  type AccountDocKind,
+} from '@/config/documents';
 import type { AppSession } from './auth/server';
 import { db } from './db/client';
 import { appUsers } from './db/schema';
@@ -22,6 +28,7 @@ import {
 } from './agreement-rules';
 import { executeReminderPlan, loadReminderPlan } from './remind';
 import { currentPacketSha256, openRequestIsOutdated } from './remind-plan';
+import { versionMarkers } from './version-markers';
 
 export { agreementVars };
 
@@ -152,11 +159,21 @@ export const REPLACED_MESSAGE =
 export async function requestIsOutdated(row: {
   docKind: string;
   docSha256: string;
+  frozenHtml?: string | null;
   userId: string | null;
   signedAt: Date | null;
   voidedAt: Date | null;
 }): Promise<boolean> {
   if (row.signedAt || row.voidedAt) return false;
+  // Signing is blocked only when a document's VERSION changed, never because
+  // someone's name, title, or duties were edited after it was sent.
+  const frozen = row.frozenHtml ? versionMarkers(row.frozenHtml) : '';
+  if (frozen && (row.docKind === PACKET_KIND || isAccountDocKind(row.docKind))) {
+    const now = isAccountDocKind(row.docKind)
+      ? composeForSigning(row.docKind, BLANK_VARS)
+      : composeForSigning(row.docKind);
+    return frozen !== versionMarkers(now.html);
+  }
   if (row.docKind === PACKET_KIND)
     return openRequestIsOutdated(row, { current: { packetSha256: currentPacketSha256() } });
   if (isAccountDocKind(row.docKind) && row.userId) {
