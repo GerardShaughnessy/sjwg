@@ -1,4 +1,5 @@
 import { TK } from '@/config/site';
+import { INBOX } from '@/config/contact-routing';
 import { siteUrl } from '../../env';
 import { button, escapeHtml, paragraphs, shell, textFooter, type Email } from '../layout';
 
@@ -64,9 +65,22 @@ Keep this email. The link is the only way to see your request, so do not forward
 
 const urgentPrefix = (urgency: string) => (urgency === 'no-heat-or-water' ? 'Urgent: ' : '');
 
-export function intakeAlert(r: RequestSummary, requestId: string): Email {
+/**
+ * How to reach the requester, for an email whose reply-to is their address
+ * when they gave one. Trade requests have no page in the portal, so the
+ * email itself carries everything needed.
+ */
+function reachRequester(r: { contactName: string; contactPhone: string; contactEmail: string }) {
+  if (r.contactEmail)
+    return `Reply to this email to reach ${r.contactName}, or use the contact details above.`;
+  if (r.contactPhone) return `Call ${r.contactName} at ${r.contactPhone}.`;
+  return '';
+}
+
+// requestId is kept for callers; trade requests have no portal page to link to.
+export function intakeAlert(r: RequestSummary, _requestId: string): Email {
   const urgent = r.urgency === 'no-heat-or-water';
-  const link = `${siteUrl()}/portal?tab=jobs&request=${requestId}`;
+  const reach = reachRequester(r) || 'No phone or email was given.';
   const where = [r.zip, r.neighborhood].filter(Boolean).join(', ') || 'not given';
   const contact = [
     r.contactName,
@@ -86,7 +100,7 @@ Photos: ${r.photoCount}
 
 ${r.description}
 
-Open it on the job board: ${link}${textFooter()}`;
+${reach}${textFooter()}`;
   const html = shell({
     title: `${urgent ? 'Urgent: ' : ''}New help request ${r.ref}`,
     bodyHtml: `
@@ -98,7 +112,7 @@ Open it on the job board: ${link}${textFooter()}`;
         <tr><td style="padding:2px 16px 2px 0;color:#6b6450">Photos</td><td>${r.photoCount}</td></tr>
       </table>
       <div style="margin:16px 0;padding:12px 16px;border-left:4px solid #a37820;background:#f3ead5">${paragraphs(r.description)}</div>
-      ${button(link, 'Open on the job board')}`,
+      ${paragraphs(reach)}`,
   });
   return { subject: `${urgent ? 'Urgent: ' : ''}New request ${r.ref}: ${r.trade}`, text, html };
 }
@@ -124,20 +138,22 @@ ${replyLine}${textFooter()}`;
   return { subject: `A note on your request ${r.ref}`, text, html };
 }
 
+/** A requester's note, to the tradesman the request went to (or the intake inbox). */
 export function memberNoteAlert(
-  r: { ref: string; contactName: string },
+  r: { ref: string; contactName: string; contactPhone?: string; contactEmail?: string },
   note: string,
-  requestId: string,
 ): Email {
-  const link = `${siteUrl()}/portal?tab=jobs&request=${requestId}`;
+  const reach = r.contactEmail
+    ? `Reply to this email to answer ${r.contactName}.`
+    : r.contactPhone
+      ? `To answer, call ${r.contactName} at ${r.contactPhone}.`
+      : '';
   const text = `${r.contactName} added a note to request ${r.ref}:
 
-${note}
-
-Open it: ${link}${textFooter()}`;
+${note}${reach ? `\n\n${reach}` : ''}${textFooter()}`;
   const html = shell({
     title: `New note on ${r.ref}`,
-    bodyHtml: `<p style="margin:0 0 12px 0;font-size:16px;color:#43402a">From ${escapeHtml(r.contactName)}:</p><div style="margin:0 0 16px 0;padding:12px 16px;border-left:4px solid #a37820;background:#f3ead5">${paragraphs(note)}</div>${button(link, 'Open on the job board')}`,
+    bodyHtml: `<p style="margin:0 0 12px 0;font-size:16px;color:#43402a">From ${escapeHtml(r.contactName)}:</p><div style="margin:0 0 16px 0;padding:12px 16px;border-left:4px solid #a37820;background:#f3ead5">${paragraphs(note)}</div>${reach ? paragraphs(reach) : ''}`,
   });
   return { subject: `New note on ${r.ref} from ${r.contactName}`, text, html };
 }
@@ -166,7 +182,6 @@ export function referralNotice(o: {
   };
 }): Email {
   const r = o.request;
-  const link = `${siteUrl()}/portal?tab=jobs&request=${r.id}`;
   const where = [r.zip, r.neighborhood].filter(Boolean).join(', ') || 'not given';
   const contact = [
     r.contactName,
@@ -179,6 +194,11 @@ export function referralNotice(o: {
   const intro = o.direct
     ? `${r.contactName} asked for you by name on the Guild website.`
     : `${o.referredBy} referred a help request to you${o.note ? `: ${o.note}` : '.'}`;
+  // Tradesmen do not see requests in the portal, so the email says what to do next.
+  const hasContact = Boolean(r.contactPhone || r.contactEmail);
+  const nextStep = hasContact
+    ? `If you can take it, contact ${r.contactName} directly using the details above. If you cannot, let the Guild know at ${INBOX.hello} so an officer can find someone else.`
+    : `A Guild officer will be in touch with the details. If you cannot take it, let the Guild know at ${INBOX.hello}.`;
   const text = `${o.memberName},
 
 ${intro}
@@ -191,7 +211,7 @@ Contact: ${contact}
 
 ${r.description}
 
-Open it on the job board and claim it if you can take it: ${link}${textFooter()}`;
+${nextStep}${textFooter()}`;
   const html = shell({
     title: o.direct ? `Someone asked for you: ${r.ref}` : `A request was referred to you: ${r.ref}`,
     bodyHtml: `${paragraphs(`${o.memberName},\n\n${intro}`)}
@@ -202,7 +222,7 @@ Open it on the job board and claim it if you can take it: ${link}${textFooter()}
         <tr><td style="padding:2px 16px 2px 0;color:#6b6450">Contact</td><td>${escapeHtml(contact)}</td></tr>
       </table>
       <div style="margin:16px 0;padding:12px 16px;border-left:4px solid #a37820;background:#f3ead5">${paragraphs(r.description)}</div>
-      ${button(link, 'Open on the job board')}`,
+      ${paragraphs(nextStep)}`,
   });
   const subject = o.direct
     ? `${urgentPrefix(r.urgency)}Asked for you by name: ${r.ref}, ${r.trade}`

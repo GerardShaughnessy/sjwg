@@ -29,6 +29,8 @@ describe('email templates', () => {
     const e = intakeAlert(r, 'req-1');
     expect(e.subject).toMatch(/^Urgent:/);
     expect(intakeAlert({ ...r, urgency: 'can-wait' }, 'req-1').subject).not.toMatch(/Urgent/);
+    expect(e.text + e.html).not.toMatch(/job board|tab=jobs/i);
+    expect(e.text).toContain('Call Sam at (314) 555-0147.');
   });
   it('a direct request names the requester, not a referrer', () => {
     const request = { ...r, id: 'req-1' };
@@ -42,7 +44,16 @@ describe('email templates', () => {
     expect(e.subject).toBe('Urgent: Asked for you by name: SJWG-ABC234, Plumbing');
     expect(e.text).toContain('Sam asked for you by name');
     expect(e.text).not.toContain('referred');
-    expect(e.text).toContain('/portal?tab=jobs&request=req-1');
+    // Tradesmen cannot see requests in the portal: no job board, no portal link.
+    expect(e.text + e.html).not.toMatch(/job board|tab=jobs/i);
+    expect(e.text).toContain('contact Sam directly');
+    const noContact = referralNotice({
+      memberName: 'Joe',
+      referredBy: 'Greg',
+      note: '',
+      request: { ...request, contactPhone: '', contactEmail: '' },
+    });
+    expect(noContact.text).toContain('A Guild officer will be in touch with the details.');
     const ref = referralNotice({ memberName: 'Joe', referredBy: 'Greg', note: '', request });
     expect(ref.subject).toBe('Referred to you: SJWG-ABC234, Plumbing');
   });

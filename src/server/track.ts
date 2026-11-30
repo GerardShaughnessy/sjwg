@@ -75,7 +75,15 @@ export async function addRequesterNote(req: typeof requests.$inferSelect, body: 
   if (to) {
     await sendEmail({
       to,
-      email: memberNoteAlert({ ref: req.ref, contactName: req.contactName }, body, req.id),
+      email: memberNoteAlert(
+        {
+          ref: req.ref,
+          contactName: req.contactName,
+          contactPhone: req.contactPhone,
+          contactEmail: req.contactEmail,
+        },
+        body,
+      ),
       template: 'member-note-alert',
       replyTo: req.contactEmail || undefined,
       related: { type: 'request', id: req.id },
