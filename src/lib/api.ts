@@ -408,6 +408,8 @@ export interface InvitationView {
   openedAt: string | null;
   acceptedAt: string | null;
   createdAt: string;
+  /** When the newest email went out (a resend moves it). */
+  sentAt: string;
   state: 'pending' | 'accepted' | 'expired';
 }
 export interface InvitationResult {

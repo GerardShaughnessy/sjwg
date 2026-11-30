@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { signUpWithInvite } from '@/lib/auth-client';
+import { authClient, signUpWithInvite } from '@/lib/auth-client';
 import { invitations } from '@/lib/api';
 import { PrimaryButton, Select, TextInput } from '@/components/forms/fields';
 import { COMMON_TRADES, OTHER_TRADE } from '@/lib/trades';
-import { authMessage, thrownAuthMessage } from './authErrors';
+import { ALREADY_HAVE_LOGIN, authMessage, isAlreadyExists, thrownAuthMessage } from './authErrors';
 import { MIN_PASSWORD } from './ResetPasswordForm';
 
 interface Props {
@@ -66,7 +66,22 @@ export default function AcceptInviteForm({ token, email, name: initialName, need
       setPending(false);
       return;
     }
-    if (error) {
+    if (error && isAlreadyExists(error)) {
+      // A login for this address exists, perhaps from an earlier try at this
+      // link. If the password typed here opens it, link it and carry on.
+      let signedIn = false;
+      try {
+        const res = await authClient().signIn.email({ email, password });
+        signedIn = !res.error;
+      } catch {
+        signedIn = false;
+      }
+      if (!signedIn) {
+        setErrors({ form: ALREADY_HAVE_LOGIN });
+        setPending(false);
+        return;
+      }
+    } else if (error) {
       setErrors({ form: authMessage(error, failed) });
       setPending(false);
       return;

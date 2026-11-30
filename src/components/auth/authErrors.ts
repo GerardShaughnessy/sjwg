@@ -57,3 +57,14 @@ export function thrownAuthMessage(err: unknown, fallback: string): string {
   if (e.status === 429) return 'Too many tries in a row. Wait a minute and try again.';
   return authMessage(e, fallback);
 }
+
+export const ALREADY_HAVE_LOGIN = 'You already have a login. Log in, then open this link again.';
+
+/** Better Auth's answer when the email already has a login. */
+export function isAlreadyExists(err: { code?: string; message?: string } | null | undefined) {
+  return (
+    err?.code === 'USER_ALREADY_EXISTS' ||
+    err?.code === 'USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL' ||
+    (err?.message ?? '').toLowerCase().includes('already exists')
+  );
+}

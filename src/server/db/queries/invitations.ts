@@ -32,6 +32,8 @@ export async function listInvitations() {
     openedAt: inv.openedAt?.toISOString() ?? null,
     acceptedAt: inv.acceptedAt?.toISOString() ?? null,
     createdAt: inv.createdAt.toISOString(),
+    /** The newest email (a resend moves it; createdAt stays). */
+    sentAt: invitationSentAt(inv.expiresAt).toISOString(),
     state: inv.acceptedAt ? 'accepted' : inv.expiresAt < new Date() ? 'expired' : 'pending',
   }));
 }
@@ -102,17 +104,57 @@ export async function invite(
   };
 }
 
+/**
+ * A fresh link for the same invitation, updated in place: new token and
+ * expiry, same row and the same createdAt. Keeping createdAt matters: a login
+ * the person made from the first email (say, before a failed link step) is
+ * still newer than the invitation, so complete() can link it.
+ */
 export async function resend(id: string, by: AppSession) {
-  const [row] = await db().select().from(invitations).where(eq(invitations.id, id)).limit(1);
+  const d = db();
+  const [row] = await d.select().from(invitations).where(eq(invitations.id, id)).limit(1);
   if (!row) throw new HttpError(404, 'That invitation was not found.');
   if (row.acceptedAt) throw new HttpError(409, 'That invitation was already accepted.');
   // Resending an officer invitation is the Admin's call, like sending it.
   assertCanInvite(by, row.role);
-  return invite(
-    { email: row.email, name: row.name ?? '', role: row.role, memberId: row.memberId },
-    by,
-  );
+  const [existingUser] = await d
+    .select({ id: appUsers.id })
+    .from(appUsers)
+    .where(sql`lower(${appUsers.email}) = ${row.email.toLowerCase()}`)
+    .limit(1);
+  if (existingUser)
+    throw new HttpError(
+      409,
+      'That email already has a Guild account. They can log in or reset their password.',
+    );
+  const token = makeToken();
+  const [updated] = await d
+    .update(invitations)
+    .set({ tokenHash: sha256(token), expiresAt: new Date(Date.now() + INVITE_TTL_MS) })
+    .where(and(eq(invitations.id, id), isNull(invitations.acceptedAt)))
+    .returning();
+  if (!updated) throw new HttpError(409, 'That invitation was already accepted.');
+  const mail = await sendEmail({
+    to: updated.email,
+    email: memberInvitation({
+      name: updated.name ?? '',
+      invitedBy: by.name,
+      role: updated.role,
+      token,
+    }),
+    template: 'member-invitation',
+    related: { type: 'invitation', id: updated.id },
+  });
+  return {
+    row: updated,
+    token,
+    emailed: mail.status === 'sent',
+    mailError: mail.status === 'sent' ? null : mail.error,
+  };
 }
+
+/** When the newest email for an invitation went out: expiry minus the 7 days a link lasts. */
+export const invitationSentAt = (expiresAt: Date) => new Date(expiresAt.getTime() - INVITE_TTL_MS);
 
 /** Revoking an officer invitation is the Admin's call, like sending it. */
 export async function revoke(id: string, by: AppSession) {

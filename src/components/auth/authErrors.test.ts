@@ -32,3 +32,14 @@ describe('thrownAuthMessage', () => {
     expect(thrownAuthMessage(err, 'fallback')).toMatch(/expired or was already used/);
   });
 });
+
+describe('isAlreadyExists', async () => {
+  const { isAlreadyExists, ALREADY_HAVE_LOGIN } = await import('./authErrors');
+  it('spots the already-exists answer by code or message', () => {
+    expect(isAlreadyExists({ code: 'USER_ALREADY_EXISTS' })).toBe(true);
+    expect(isAlreadyExists({ message: 'User already exists. Use another email.' })).toBe(true);
+    expect(isAlreadyExists({ code: 'INVALID_EMAIL_OR_PASSWORD' })).toBe(false);
+    expect(isAlreadyExists(null)).toBe(false);
+    expect(ALREADY_HAVE_LOGIN).toBe('You already have a login. Log in, then open this link again.');
+  });
+});

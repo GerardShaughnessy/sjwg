@@ -255,7 +255,7 @@ export default function InvitationsPanel({
                   <p className="text-ash text-[0.85rem]">
                     {i.state === 'expired'
                       ? `Expired ${formatShortDate(i.expiresAt)}`
-                      : `Sent ${formatShortDate(i.createdAt)}${i.openedAt ? ', opened' : ''}, expires ${formatShortDate(i.expiresAt)}`}
+                      : `Sent ${formatShortDate(i.sentAt)}${i.openedAt ? ', opened' : ''}, expires ${formatShortDate(i.expiresAt)}`}
                     {i.invitedBy ? ` · by ${i.invitedBy}` : ''}
                   </p>
                 </div>
