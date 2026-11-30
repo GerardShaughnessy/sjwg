@@ -19,6 +19,8 @@ interface Props {
    * the page but do not run scripts, so they never count as a view.
    */
   viewUrl?: string;
+  /** The signer is logged in: offer a way back to the portal once signed. */
+  loggedIn?: boolean;
 }
 
 /**
@@ -94,11 +96,18 @@ export default function SignForm(p: Props) {
             ? ' A PDF copy is on its way to your email.'
             : ' We could not email your copy just now. The Guild has your signature on file.'}
         </p>
-        {result?.hasPdf && (
-          <p>
-            <a href={p.pdfUrl} className={btnPrimary + ' inline-block no-underline'}>
-              Download the signed PDF
-            </a>
+        {(result?.hasPdf || p.loggedIn) && (
+          <p className="flex flex-wrap items-center gap-3">
+            {result?.hasPdf && (
+              <a href={p.pdfUrl} className={btnPrimary + ' inline-block no-underline'}>
+                Download the signed PDF
+              </a>
+            )}
+            {p.loggedIn && (
+              <a href="/portal" className={btnQuiet + ' inline-block'}>
+                Back to the portal
+              </a>
+            )}
           </p>
         )}
       </div>
