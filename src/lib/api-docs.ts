@@ -5,6 +5,7 @@
  */
 import { ApiError } from './api';
 import { emit } from './storage';
+import { TOO_BIG_MESSAGE } from './upload-prep';
 
 async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
   let res: Response;
@@ -25,16 +26,21 @@ async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
       const next = encodeURIComponent(window.location.pathname + window.location.search);
       window.location.assign(`/login?next=${next}`);
     }
-    throw new ApiError(
-      res.status,
-      body.error ??
-        (res.status === 413
-          ? 'That file is too big to send. Keep it under 4 MB. A phone photo or a scanned PDF usually is.'
-          : `Something went wrong (${res.status}).`),
-      body.fields ?? {},
-    );
+    throw new ApiError(res.status, docsErrorMessage(res.status, body.error), body.fields ?? {});
   }
   return body as T;
+}
+
+/**
+ * What to tell someone when a request fails. A 413 (too big for the server
+ * to take) never has our JSON, and a 5xx should not show a bare status code.
+ */
+export function docsErrorMessage(status: number, serverMessage?: string): string {
+  if (status === 413) return TOO_BIG_MESSAGE;
+  if (serverMessage) return serverMessage;
+  if (status >= 500)
+    return 'That did not go through. Try again in a minute. If it keeps happening, write to hello@sjwg.org.';
+  return 'That did not go through. Try again.';
 }
 
 async function mutate<T>(path: string, init: RequestInit): Promise<T> {

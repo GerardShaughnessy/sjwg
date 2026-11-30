@@ -43,32 +43,8 @@ async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
   return body as T;
 }
 
-/**
- * Phone photos run 3 to 8 MB. Shrink to 2000px JPEG so several fit in one
- * request. PDFs and anything the browser cannot draw go as they are.
- */
-export async function shrinkPhoto(file: File): Promise<File> {
-  const MAX_EDGE = 2000;
-  if (!/^image\/(jpeg|png|webp|heic|heif)$/.test(file.type)) return file;
-  try {
-    if (typeof createImageBitmap !== 'function') return file;
-    const bmp = await createImageBitmap(file);
-    const scale = Math.min(1, MAX_EDGE / Math.max(bmp.width, bmp.height));
-    const w = Math.max(1, Math.round(bmp.width * scale));
-    const h = Math.max(1, Math.round(bmp.height * scale));
-    const canvas = document.createElement('canvas');
-    canvas.width = w;
-    canvas.height = h;
-    canvas.getContext('2d')?.drawImage(bmp, 0, 0, w, h);
-    bmp.close();
-    const out = await new Promise<Blob | null>((res) => canvas.toBlob(res, 'image/jpeg', 0.85));
-    if (!out || out.size >= file.size) return file;
-    const name = file.name.replace(/\.[^.]+$/, '') + '.jpg';
-    return new File([out], name, { type: 'image/jpeg' });
-  } catch {
-    return file;
-  }
-}
+/** Moved to upload-prep so the documents form can use it too. */
+export { shrinkPhoto } from './upload-prep';
 
 export interface AidListItem {
   id: string;
@@ -118,7 +94,12 @@ export const aid = {
     const fd = new FormData();
     fd.append('data', JSON.stringify(answers));
     for (const f of files) fd.append('files', f, f.name);
-    return call<{ ref: string; filesSaved: number; filesFailed: number }>('/api/aid/apply', {
+    return call<{
+      ref: string;
+      filesSaved: number;
+      filesFailed: number;
+      confirmationSent?: boolean;
+    }>('/api/aid/apply', {
       method: 'POST',
       body: fd,
     });

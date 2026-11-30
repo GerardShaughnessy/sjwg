@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { ApiError } from '@/lib/api';
-import { aid, shrinkPhoto } from '@/lib/api-aid';
+import { aid } from '@/lib/api-aid';
+import { shrinkPhoto } from '@/lib/upload-prep';
 import { useFormToken } from '@/lib/form-token';
 import {
   AID_FILE_MAX_BYTES,
@@ -40,10 +41,14 @@ function focusId(f: string): string {
   return fid(f);
 }
 
-const ACCEPT =
-  'application/pdf,image/jpeg,image/png,image/webp,image/heic,image/heif,.pdf,.heic,.heif';
+/**
+ * No HEIC here: on an iPhone that makes the picker hand over a JPEG. A HEIC
+ * that arrives anyway (OK_TYPE, OK_EXT) is still accepted by the server.
+ */
+const ACCEPT = 'application/pdf,image/jpeg,image/png,image/webp,.pdf';
 const OK_TYPE = /^(application\/pdf|image\/(jpeg|png|webp|heic|heif))$/;
 const OK_EXT = /\.(pdf|jpe?g|png|webp|heic|heif)$/i;
+const FIX_MARKED = 'Fix the item marked above, then send again.';
 const mb = (n: number) => `${(n / (1024 * 1024)).toFixed(1)} MB`;
 
 function Checkbox({
@@ -111,7 +116,11 @@ export default function AidApplicationForm() {
   const [submitError, setSubmitError] = useState('');
   const [honey, setHoney] = useState('');
   const formToken = useFormToken('aid');
-  const [done, setDone] = useState<{ ref: string; filesFailed: number } | null>(null);
+  const [done, setDone] = useState<{
+    ref: string;
+    filesFailed: number;
+    confirmationSent: boolean;
+  } | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const doneRef = useRef<HTMLHeadingElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -143,8 +152,9 @@ export default function AidApplicationForm() {
         error = `${f.name}: use a PDF or a photo (JPEG, PNG, WebP, or HEIC).`;
         continue;
       }
-      if (f.size > AID_FILE_MAX_BYTES) {
-        error = `${f.name} is too big. Keep each file under 4 MB.`;
+      // A big photo is shrunk before sending (see onSubmit), so only a PDF is refused here.
+      if (f.size > AID_FILE_MAX_BYTES && !f.type.startsWith('image/')) {
+        error = `${f.name} is over 4 MB. A scanned PDF usually works; try a smaller one.`;
         continue;
       }
       if (f.size === 0) {
@@ -176,11 +186,19 @@ export default function AidApplicationForm() {
     setSubmitError('');
     try {
       const ready = await Promise.all(files.map(shrinkPhoto));
+      const tooBig = ready.find((f) => f.size > AID_FILE_MAX_BYTES);
+      if (tooBig) {
+        const msg = `${tooBig.name} is over 4 MB. A phone photo or scanned PDF usually works; try a smaller one.`;
+        setErrors({ files: msg });
+        setSubmitError(FIX_MARKED);
+        focusFirst({ files: msg });
+        return;
+      }
       const total = ready.reduce((n, f) => n + f.size, 0);
       if (total > AID_TOTAL_MAX_BYTES) {
         const msg = `Together these files are ${mb(total)}, more than we can take at once (${mb(AID_TOTAL_MAX_BYTES)}). Send the most important ones. We can ask for the rest by email.`;
         setErrors({ files: msg });
-        setSubmitError(msg);
+        setSubmitError(FIX_MARKED);
         focusFirst({ files: msg });
         return;
       }
@@ -188,12 +206,19 @@ export default function AidApplicationForm() {
         { ...v, website: honey, formToken: await formToken.ensure() },
         ready,
       );
-      setDone({ ref: res.ref, filesFailed: res.filesFailed ?? 0 });
+      setDone({
+        ref: res.ref,
+        filesFailed: res.filesFailed ?? 0,
+        confirmationSent: res.confirmationSent === true,
+      });
       setTimeout(() => doneRef.current?.focus(), 0);
     } catch (err) {
       if (err instanceof ApiError && Object.keys(err.fields).length) {
+        // The message shows next to the field; say so here instead of repeating it.
         setErrors(err.fields);
         focusFirst(err.fields);
+        setSubmitError(FIX_MARKED);
+        return;
       }
       setSubmitError(err instanceof Error ? err.message : 'Could not send. Try again.');
     } finally {
@@ -212,10 +237,17 @@ export default function AidApplicationForm() {
         </p>
         <p className="mt-1 font-serif text-[2rem] leading-none">{done.ref}</p>
         <div className="mt-6 flex max-w-[60ch] flex-col gap-3 leading-relaxed">
-          <p>
-            We sent a confirmation to {v.email.trim()}. Keep your reference number in case you need
-            to reach us.
-          </p>
+          {done.confirmationSent ? (
+            <p>
+              We sent a confirmation to {v.email.trim()}. Keep your reference number in case you
+              need to reach us.
+            </p>
+          ) : (
+            <p>
+              We could not send a confirmation email just now, but your request is saved. Write down
+              your reference number in case you need to reach us.
+            </p>
+          )}
           {done.filesFailed > 0 && (
             <p className="text-brick font-sans font-semibold">
               {done.filesFailed === 1 ? 'One file' : `${done.filesFailed} files`} did not save. An

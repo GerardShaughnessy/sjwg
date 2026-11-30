@@ -33,7 +33,8 @@ export const POST: APIRoute = route(async (ctx) => {
     throw badRequest('The form did not arrive whole. Try again.');
   }
   // Honeypot: bots fill every field. Pretend it worked and drop it.
-  if (typeof raw.website === 'string' && raw.website.trim()) return json({ ref: makeRef() }, 201);
+  if (typeof raw.website === 'string' && raw.website.trim())
+    return json({ ref: makeRef(), confirmationSent: true }, 201);
 
   const ip = clientIp(ctx);
   if (!rateLimit(`aid:${ip ?? 'none'}`, 4, 10 * 60 * 1000))
@@ -133,7 +134,7 @@ export const POST: APIRoute = route(async (ctx) => {
       .set({ notifiedAt: new Date() })
       .where(eq(aidApplications.id, app.id));
 
-  await sendEmail({
+  const confirmation = await sendEmail({
     to: data.email,
     email: aidConfirmation({
       ref: app.ref,
@@ -146,5 +147,13 @@ export const POST: APIRoute = route(async (ctx) => {
     related: { type: 'aid', id: app.id },
   });
 
-  return json({ ref: app.ref, filesSaved: saved.length, filesFailed }, 201);
+  return json(
+    {
+      ref: app.ref,
+      filesSaved: saved.length,
+      filesFailed,
+      confirmationSent: confirmation.status === 'sent',
+    },
+    201,
+  );
 });

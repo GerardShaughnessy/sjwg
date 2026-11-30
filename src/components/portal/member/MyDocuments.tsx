@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import type { Session } from '@/lib/types';
 import { docs, signing, type MemberDoc } from '@/lib/api-docs';
 import { useResource } from '@/lib/hooks';
+import { shrinkPhoto, uploadSizeProblem } from '@/lib/upload-prep';
 import { formatShortDate } from '@/lib/events';
 import {
   guildToday,
@@ -34,6 +35,32 @@ export const DOC_KIND_OPTIONS = [
 const EXPIRING = new Set(['license', 'insurance']);
 /** Insurance has its own slot above, so the general form leaves it out. */
 const GENERAL_KINDS = DOC_KIND_OPTIONS.filter((o) => o.value !== 'insurance');
+/**
+ * No image/heic: on an iPhone that makes the picker hand over a JPEG. The
+ * server still accepts HEIC in case one arrives anyway.
+ */
+const DOC_ACCEPT = 'application/pdf,image/jpeg,image/png,image/webp';
+
+/** Shrink a photo, then check the size, so nothing over 4 MB is sent. */
+async function readyToSend(file: File): Promise<{ file: File } | { error: string }> {
+  const ready = await shrinkPhoto(file);
+  const problem = uploadSizeProblem(ready);
+  return problem ? { error: problem } : { file: ready };
+}
+
+/**
+ * Show a failed upload once: next to the field when the server named one,
+ * otherwise in the strip under the form.
+ */
+function showUploadError(
+  err: unknown,
+  setFields: (f: Record<string, string>) => void,
+  setError: (m: string) => void,
+) {
+  const fields = (err as { fields?: Record<string, string> }).fields ?? {};
+  setFields(fields);
+  setError(Object.keys(fields).length ? '' : msg(err, 'Could not upload that file.'));
+}
 
 /** "Jun 30, 2027" from a plain date, without a time zone shift. */
 export function formatDay(d: string): string {
@@ -124,14 +151,22 @@ export default function MyDocuments({ session }: { session: Session }) {
     setFields({});
     setPending(true);
     try {
-      await docs.upload({ file, kind, expiresOn: EXPIRING.has(kind) ? expiresOn : '' });
+      const ready = await readyToSend(file);
+      if ('error' in ready) {
+        setFields({ file: ready.error });
+        return;
+      }
+      await docs.upload({
+        file: ready.file,
+        kind,
+        expiresOn: EXPIRING.has(kind) ? expiresOn : '',
+      });
       setStatus(`Uploaded ${file.name}. A Guild officer will review it.`);
       setFile(null);
       setExpiresOn('');
       if (fileRef.current) fileRef.current.value = '';
     } catch (err) {
-      setFields((err as { fields?: Record<string, string> }).fields ?? {});
-      setError(msg(err, 'Could not upload that file.'));
+      showUploadError(err, setFields, setError);
     } finally {
       setPending(false);
     }
@@ -236,7 +271,7 @@ export default function MyDocuments({ session }: { session: Session }) {
           <input
             ref={fileRef}
             type="file"
-            accept="application/pdf,image/jpeg,image/png,image/webp,image/heic"
+            accept={DOC_ACCEPT}
             onChange={(e) => setFile(e.target.files?.[0] ?? null)}
             className="font-sans"
           />
@@ -319,14 +354,18 @@ function InsuranceSlot({ documents }: { documents: MemberDoc[] | null }) {
     if (!file || !expiresOn) return;
     setPending(true);
     try {
-      await docs.upload({ file, kind: 'insurance', expiresOn });
+      const ready = await readyToSend(file);
+      if ('error' in ready) {
+        setFields({ file: ready.error });
+        return;
+      }
+      await docs.upload({ file: ready.file, kind: 'insurance', expiresOn });
       setStatus(`Uploaded ${file.name}. A Guild Admin will review it.`);
       setFile(null);
       setExpiresOn('');
       if (fileRef.current) fileRef.current.value = '';
     } catch (err) {
-      setFields((err as { fields?: Record<string, string> }).fields ?? {});
-      setError(msg(err, 'Could not upload that file.'));
+      showUploadError(err, setFields, setError);
     } finally {
       setPending(false);
     }
@@ -377,7 +416,7 @@ function InsuranceSlot({ documents }: { documents: MemberDoc[] | null }) {
           <input
             ref={fileRef}
             type="file"
-            accept="application/pdf,image/jpeg,image/png,image/webp,image/heic"
+            accept={DOC_ACCEPT}
             onChange={(e) => setFile(e.target.files?.[0] ?? null)}
             className="font-sans"
           />
