@@ -112,7 +112,7 @@ export default function SignForm(p: Props) {
           role="note"
           className="border-brick bg-brick text-paper px-4 py-3 text-[1.0625rem] font-semibold"
         >
-          {p.draftNotice} This copy is for review and testing.
+          {p.draftNotice}
         </p>
       )}
 

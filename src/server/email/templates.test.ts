@@ -77,6 +77,7 @@ describe('email templates', () => {
 
 describe('donation receipt tax wording', async () => {
   const { donationAcknowledgment } = await import('./templates/donation');
+  const { TAX_STATUS } = await import('@/config/site');
   const gift = {
     donorName: 'A',
     amountCents: 10_000,
@@ -87,10 +88,12 @@ describe('donation receipt tax wording', async () => {
     benefits: [],
     tierName: null,
   };
-  it('says the application is pending unless ORG_TAX_STATUS is determined', () => {
+  it('uses the site tax status (fiscal agent, not yet applied) until ORG_TAX_STATUS is determined', () => {
     delete process.env.ORG_TAX_STATUS;
     const e = donationAcknowledgment(gift);
-    expect(e.text).toMatch(/application is pending/);
+    expect(e.text).toContain(TAX_STATUS);
+    expect(e.text).toMatch(/Saint Mary of Victories/);
+    expect(e.text).not.toMatch(/has applied|application is pending/);
     expect(e.text).not.toMatch(/is a 501\(c\)\(3\) nonprofit organization/);
     process.env.ORG_TAX_STATUS = 'determined';
     expect(donationAcknowledgment(gift).text).toMatch(/is a 501\(c\)\(3\) nonprofit organization/);

@@ -1,4 +1,4 @@
-import { PARISH_CITY, PARISH_NAME, SITE_NAME } from '@/config/site';
+import { PARISH_CITY, PARISH_NAME, SITE_NAME, TAX_STATUS } from '@/config/site';
 import { env } from '../../env';
 import { dollars } from '../../receipts';
 import { escapeHtml, paragraphs, shell, textFooter, type Email } from '../layout';
@@ -13,7 +13,10 @@ function taxStatusLine(): string {
   if (taxDetermined()) {
     return `${org} is a 501(c)(3) nonprofit organization${ein() ? `, EIN ${ein()}` : ''}. Keep this letter for your records; it is your receipt for tax purposes.`;
   }
-  return `${org} has applied to the IRS for recognition as a 501(c)(3) organization and that application is pending${ein() ? ` (EIN ${ein()})` : ''}. Keep this letter for your records and ask your tax advisor about deductibility; if recognition is granted retroactively, this receipt documents the gift.`;
+  // Until the IRS letter arrives, the same facts as the site footer (TAX_STATUS
+  // in config/site.ts): the Guild will apply, and gifts are received by the
+  // parish as fiscal agent. Nothing here claims an application is on file.
+  return `${TAX_STATUS}${ein() ? ` The Guild's EIN is ${ein()}.` : ''} Keep this letter for your records, and ask your tax advisor about deductibility.`;
 }
 
 function dateLine(d: Date) {
@@ -50,7 +53,7 @@ export function donationAcknowledgment(o: {
       : 'No goods or services were provided in exchange for this contribution, other than intangible religious benefits.';
   const body = `${o.donorName},
 
-Thank you. ${org} received your ${o.recurring ? 'monthly ' : ''}gift of ${dollars(o.amountCents)} on ${dateLine(o.receivedAt)}${o.tierName ? ` at the ${o.tierName} level` : ''}.
+Thank you for your ${o.recurring ? 'monthly ' : ''}gift of ${dollars(o.amountCents)} to ${SITE_NAME}, received on ${dateLine(o.receivedAt)}${o.tierName ? ` at the ${o.tierName} level` : ''}.
 
 ${gs}
 
