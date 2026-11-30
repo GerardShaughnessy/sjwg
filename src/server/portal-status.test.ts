@@ -216,6 +216,18 @@ describe('tradesman to-do list', () => {
       'Your directory entry is not listed yet',
     ]);
     expect(todos[0].href).toBe('/sign/request/req-1');
+    // No signed pledge yet: the listing to-do says to sign it first.
+    expect(todos[3].detail).toMatch(/^Sign the Ethical Pledge first \(under Paperwork to sign/);
+    expect(todos[2].detail).toBe(
+      'Upload proof of general liability insurance to earn the Insured badge.',
+    );
+  });
+
+  it('says only to tick the box once a pledge is signed', () => {
+    const todos = memberTodos({ docs: allGood, signs: [sign('signed')], listed: false, now: NOW });
+    expect(todos.find((t) => t.id === 'listed')?.detail).toBe(
+      'Check your entry and tick the box when you are ready to be listed.',
+    );
   });
 
   it('warns about insurance expiring within 30 days and is empty when all is well', () => {

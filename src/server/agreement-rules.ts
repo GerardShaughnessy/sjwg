@@ -61,6 +61,52 @@ export interface AgreementRequestLike {
 export const currentAgreementVersion = (kind: AccountDocKind): string =>
   getDocText(kind)?.version ?? '';
 
+/* ------------------------------------------------- what counts as signed */
+/**
+ * THE RULE for when a signed request counts, in one place:
+ *
+ * - Ethical Pledge (alone, or inside the listing packet): ANY signed version
+ *   counts, for showing a listing in the directory and for the Tradesmen
+ *   checklist. (hasSignedPledge / pledgeSignedMemberIds in esign.ts apply
+ *   the same rule in SQL.) Reminders still offer listed members the current
+ *   pledge, but an older signed one never hides a listing.
+ * - Officer and board agreements: only a copy signed at the CURRENT version
+ *   counts (signedAtCurrentVersion). An older signed copy stays on file and a
+ *   new request goes out.
+ * - An OPEN request whose frozen text is outdated (see openRequestIsOutdated
+ *   in remind-plan.ts) cannot be signed at all; the signer is pointed to the
+ *   newest email.
+ */
+export const PLEDGE_DOC_KINDS = ['listing-packet', 'ethical-pledge'] as const;
+
+/** A signed, not voided pledge or packet, in any version: enough to publish. */
+export function pledgeCountsForPublishing(r: {
+  docKind: string;
+  status: string;
+  signedAt: Date | string | null;
+  voidedAt: Date | string | null;
+}): boolean {
+  return (
+    (PLEDGE_DOC_KINDS as readonly string[]).includes(r.docKind) &&
+    Boolean(r.signedAt) &&
+    r.status !== 'voided' &&
+    !r.voidedAt
+  );
+}
+
+/** Whether a signed request counts as signed, by the rule above. */
+export function countsAsSigned(r: {
+  docKind: string;
+  status: string;
+  signedAt: Date | string | null;
+  voidedAt: Date | string | null;
+  docVersion?: string | null;
+}): boolean {
+  if (!r.signedAt || r.voidedAt || r.status === 'voided') return false;
+  if (isAccountDocKind(r.docKind)) return signedAtCurrentVersion(r, r.docKind);
+  return true;
+}
+
 /**
  * A signed copy counts only at the current version: one signed from an older
  * version (the Nov 24 draft officer agreement, say) stays on file but needs a

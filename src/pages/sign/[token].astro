@@ -1,15 +1,17 @@
 ---
 import SignPage from '@/components/sign/SignPage.astro';
+import type { SignPageState } from '@/server/esign-core';
 import { findByToken } from '@/server/esign';
 import { linkState } from '@/server/esign-core';
+import { requestIsOutdated } from '@/server/agreements';
 
 export const prerender = false;
 
 const token = Astro.params.token ?? '';
 const row = await findByToken(token);
-const state: 'open' | 'signed' | 'voided' | 'expired' | 'missing' = row
-  ? linkState(row)
-  : 'missing';
+let state: SignPageState = row ? linkState(row) : 'missing';
+// Frozen with text that has since been replaced: not signable.
+if (row && state === 'open' && (await requestIsOutdated(row))) state = 'replaced';
 // The first view is recorded by the page's script (see SignForm viewUrl), not on this GET,
 // so email link scanners that prefetch the URL never show up as the signer.
 ---

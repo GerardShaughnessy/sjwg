@@ -67,6 +67,9 @@ export type SignStatus = 'sent' | 'viewed' | 'signed' | 'voided';
 
 export type SignGate = 'open' | 'signed' | 'voided' | 'expired';
 
+/** What the signing page shows: a gate, no such link, or text that was replaced. */
+export type SignPageState = SignGate | 'missing' | 'replaced';
+
 /** Can this request be signed through its emailed link right now? */
 export function linkState(
   row: { status: string; tokenExpiresAt: Date; signedAt: Date | null; voidedAt: Date | null },

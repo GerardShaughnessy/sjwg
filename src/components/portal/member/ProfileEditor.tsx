@@ -27,6 +27,9 @@ type MeMember = Member & {
  * A member edits their own directory row. Nothing is public until they say so,
  * and the public box waits for a signed Ethical Pledge.
  */
+const HIDE_WARNING =
+  "If you hide your listing, you'll need to sign the Ethical Pledge before showing it again.";
+
 export default function ProfileEditor({ areas }: { areas: string[] }) {
   const [member, setMember] = useState<MeMember | null | undefined>(undefined);
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -38,14 +41,19 @@ export default function ProfileEditor({ areas }: { areas: string[] }) {
   const [insured, setInsured] = useState(false);
   // Going public needs a signed Ethical Pledge. Turning it off is always allowed.
   const [canPublish, setCanPublish] = useState(true);
+  // Could they list again after hiding? Only with a signed pledge (officers always can).
+  const [canRelist, setCanRelist] = useState(true);
 
   useEffect(() => {
     me.get()
-      .then(({ member, insured, canPublish }) => {
+      .then(({ member, insured, canPublish, pledgeSigned, session }) => {
         const m = member as MeMember | null;
         setMember(m);
         setInsured(Boolean(insured));
         setCanPublish(canPublish !== false);
+        setCanRelist(
+          pledgeSigned !== false || (session as { role?: string } | null)?.role === 'admin',
+        );
         if (m)
           setDraft({
             name: m.name,
@@ -104,7 +112,7 @@ export default function ProfileEditor({ areas }: { areas: string[] }) {
     try {
       const { member: saved, rebuild } = await me.updateProfile(draft);
       setMember(saved as MeMember);
-      if ((saved as MeMember).public) setCanPublish(true);
+      setCanPublish((saved as MeMember).public || canRelist);
       setStatus(
         `Saved. ${draft.public ? rebuildNote(rebuild) || 'Your entry is public.' : 'Your entry stays private until you tick the box.'}`,
       );
@@ -282,14 +290,18 @@ export default function ProfileEditor({ areas }: { areas: string[] }) {
               checked={draft.public}
               disabled={!canPublish && !draft.public}
               aria-describedby="public-help"
-              onChange={(e) => setDraft({ ...draft, public: e.target.checked })}
+              onChange={(e) => {
+                const on = e.target.checked;
+                if (!on && member.public && !canRelist && !window.confirm(HIDE_WARNING)) return;
+                setDraft({ ...draft, public: on });
+              }}
             />
             <span>
               <span className="font-semibold">List me in the public directory.</span>
               <span id="public-help" className="text-ash block text-[0.9rem]">
                 {canPublish
-                  ? 'Your name, trade, areas, years, and the line above. Untick to come off the public list.'
-                  : 'Sign the Ethical Pledge first, then you can show your listing. You will find it under My documents on this page, or ask an officer to send it to you.'}
+                  ? `Your name, trade, areas, years, and the line above. Untick to come off the public list.${canRelist ? '' : ` ${HIDE_WARNING}`}`
+                  : 'Sign the Ethical Pledge first, then you can show your listing. You will find it under Paperwork to sign, or ask an officer to send it to you.'}
               </span>
             </span>
           </label>

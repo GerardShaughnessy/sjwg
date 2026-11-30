@@ -8,12 +8,18 @@ import {
   type AccountDocKind,
 } from '@/config/documents';
 import { docSha256 } from './esign-core';
-import { agreementStatus, agreementVars } from './agreement-rules';
+import {
+  agreementStatus,
+  agreementVars,
+  countsAsSigned,
+  pledgeCountsForPublishing,
+} from './agreement-rules';
 import type { AppSession } from './auth/server';
 import {
   currentRemindVersions,
   frozenAgreementVersion,
   frozenPledgeVersion,
+  openRequestIsOutdated,
   packetHasCurrentPledge,
   planReminders,
   type RemindMember,
@@ -167,9 +173,33 @@ describe('the listing packet plan', () => {
     expect(out.rows[0]).toMatchObject({ action: 'send_new' });
   });
 
-  it('skips members who are not public, or whose login is disabled', () => {
+  it('skips hidden members with no login, and anyone whose login is disabled', () => {
     expect(plan({ members: [member({ public: false })] }).rows).toEqual([]);
     expect(plan({ members: [member({ accountDisabled: true })] }).rows).toEqual([]);
+    expect(
+      plan({
+        members: [
+          member({ public: false, accountEmail: 'sam@example.com', accountDisabled: true }),
+        ],
+      }).rows,
+    ).toEqual([]);
+  });
+
+  it('sends the packet to a hidden member with a login who has no signed pledge', () => {
+    const hidden = member({ public: false, accountEmail: 'Sam.Login@example.com' });
+    const out = plan({ members: [hidden] });
+    expect(out.rows).toHaveLength(1);
+    expect(out.rows[0]).toMatchObject({ doc: PACKET_KIND, action: 'send_new', memberId: 'm1' });
+    // Any signed pledge, even an older version or a standalone one, lets them go public.
+    const signedOld = packet(oldPacketHtml, { status: 'signed', signedAt: new Date() });
+    expect(plan({ members: [hidden], requests: [signedOld] }).rows).toEqual([]);
+    const standalone = req({
+      memberId: 'm1',
+      docKind: 'ethical-pledge',
+      status: 'signed',
+      signedAt: new Date(),
+    });
+    expect(plan({ members: [hidden], requests: [standalone] }).rows).toEqual([]);
   });
 
   it('uses the private email, then the linked login, and lists those with neither', () => {
@@ -180,6 +210,39 @@ describe('the listing packet plan', () => {
     const none = plan({ members: [member({ privateEmail: null, accountEmail: null })] });
     expect(none.rows).toEqual([]);
     expect(none.noEmail).toEqual([{ memberId: 'm1', name: 'Sam Mason' }]);
+  });
+});
+
+describe('outdated open requests and what counts as signed', () => {
+  it('treats a packet as outdated unless it matches today, and an agreement by its person', () => {
+    expect(openRequestIsOutdated(packet(packetHtml), { current })).toBe(false);
+    expect(openRequestIsOutdated(packet(oldPacketHtml), { current })).toBe(true);
+    const u = user();
+    const fresh = { docKind: 'officer-agreement', docSha256: agreementSha(u, 'officer-agreement') };
+    expect(openRequestIsOutdated(fresh, { current, person: u })).toBe(false);
+    expect(openRequestIsOutdated(fresh, { current, person: { ...u, title: 'Treasurer' } })).toBe(
+      true,
+    );
+    // Other documents are never outdated.
+    expect(openRequestIsOutdated({ docKind: 'ethical-pledge', docSha256: 'x' }, { current })).toBe(
+      false,
+    );
+  });
+  it('counts any signed pledge for publishing, but only the current agreement version', () => {
+    const base = { status: 'signed', signedAt: new Date(), voidedAt: null };
+    expect(pledgeCountsForPublishing({ ...base, docKind: PACKET_KIND })).toBe(true);
+    expect(pledgeCountsForPublishing({ ...base, docKind: 'ethical-pledge' })).toBe(true);
+    expect(pledgeCountsForPublishing({ ...base, docKind: 'tradesman-waiver' })).toBe(false);
+    expect(pledgeCountsForPublishing({ ...base, docKind: PACKET_KIND, voidedAt: new Date() })).toBe(
+      false,
+    );
+    expect(countsAsSigned({ ...base, docKind: PACKET_KIND, docVersion: OLD_VERSION })).toBe(true);
+    expect(
+      countsAsSigned({ ...base, docKind: 'officer-agreement', docVersion: OFFICER.version }),
+    ).toBe(true);
+    expect(
+      countsAsSigned({ ...base, docKind: 'officer-agreement', docVersion: '2000-01-01' }),
+    ).toBe(false);
   });
 });
 

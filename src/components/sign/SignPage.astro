@@ -8,12 +8,17 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 import PageHeader from '@/components/ui/PageHeader.astro';
 import SignForm from './SignForm';
 import { DRAFT_NOTICE } from '@/config/documents/types';
-import { ESIGN_CONSENT_SHA256, ESIGN_CONSENT_TEXT, guildTime } from '@/server/esign-core';
+import {
+  ESIGN_CONSENT_SHA256,
+  ESIGN_CONSENT_TEXT,
+  guildTime,
+  type SignPageState,
+} from '@/server/esign-core';
 import { isDraftHtml, type SignRow } from '@/server/esign';
 
 interface Props {
   row: SignRow | null;
-  state: 'open' | 'signed' | 'voided' | 'expired' | 'missing';
+  state: SignPageState;
   endpoint: string;
   pdfUrl: string;
   viewUrl?: string;
@@ -29,6 +34,7 @@ const heading = {
   voided: 'This request was withdrawn',
   expired: 'This link has expired',
   missing: 'This link is not working',
+  replaced: 'This version has been replaced',
 }[state];
 const lede = {
   open: 'Read the consent, then the document, and sign with your typed name.',
@@ -40,6 +46,7 @@ const lede = {
   expired: 'Signing links work for 30 days. Ask the Guild to send a new one at hello@sjwg.org.',
   missing:
     'If we emailed you more than once, use the newest email, or ask the Guild to send a new one.',
+  replaced: 'Check your email for the newest link, or ask the Guild to send it.',
 }[state];
 ---
 

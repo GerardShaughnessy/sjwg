@@ -6,6 +6,8 @@
  * addressed to their own directory entry or sent to their own account.
  */
 import SignPage from '@/components/sign/SignPage.astro';
+import type { SignPageState } from '@/server/esign-core';
+import { requestIsOutdated } from '@/server/agreements';
 import { getSignRequest, recordView } from '@/server/esign';
 import type { APIContext } from 'astro';
 import { clientIp } from '@/server/http';
@@ -22,13 +24,14 @@ const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 let row = uuid.test(id) ? await getSignRequest(id) : null;
 if (row && !canSignInPortal(session, row)) row = null;
 // The emailed link's expiry does not apply here; the session is the proof.
-let state: 'open' | 'signed' | 'voided' | 'expired' | 'missing' = !row
+let state: SignPageState = !row
   ? 'missing'
   : row.signedAt
     ? 'signed'
     : row.voidedAt
       ? 'voided'
       : 'open';
+if (row && state === 'open' && (await requestIsOutdated(row))) state = 'replaced';
 if (row && state === 'open') {
   row = await recordView(row, {
     actor: session.name,

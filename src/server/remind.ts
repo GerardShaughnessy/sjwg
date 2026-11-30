@@ -63,7 +63,12 @@ export async function loadReminderPlan(): Promise<RemindPlan> {
       .where(
         and(
           isNull(signRequests.voidedAt),
-          or(isNotNull(signRequests.userId), eq(signRequests.docKind, PACKET_KIND)),
+          or(
+            isNotNull(signRequests.userId),
+            eq(signRequests.docKind, PACKET_KIND),
+            // A standalone pledge counts for a hidden member going public.
+            eq(signRequests.docKind, 'ethical-pledge'),
+          ),
         ),
       ),
   ]);

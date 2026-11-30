@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm';
-import { isAccountDocKind, type AccountDocKind } from '@/config/documents';
+import { isAccountDocKind, PACKET_KIND, type AccountDocKind } from '@/config/documents';
 import type { AppSession } from './auth/server';
 import { db } from './db/client';
 import { appUsers } from './db/schema';
@@ -21,6 +21,7 @@ import {
   type AgreementStatus,
 } from './agreement-rules';
 import { executeReminderPlan, loadReminderPlan } from './remind';
+import { currentPacketSha256, openRequestIsOutdated } from './remind-plan';
 
 export { agreementVars };
 
@@ -138,6 +139,46 @@ export async function assertAgreementStillApplies(row: {
     : [];
   const why = agreementNoLongerApplies(row.docKind, u ?? null);
   if (why) throw new HttpError(410, why);
+}
+
+export const REPLACED_MESSAGE =
+  'This version has been replaced. Check your email for the newest link, or ask the Guild to send it.';
+
+/**
+ * True when an open request was frozen with outdated text (see
+ * openRequestIsOutdated), so it must not be signed. Signed and voided
+ * requests are never outdated; they have their own states.
+ */
+export async function requestIsOutdated(row: {
+  docKind: string;
+  docSha256: string;
+  userId: string | null;
+  signedAt: Date | null;
+  voidedAt: Date | null;
+}): Promise<boolean> {
+  if (row.signedAt || row.voidedAt) return false;
+  if (row.docKind === PACKET_KIND)
+    return openRequestIsOutdated(row, { current: { packetSha256: currentPacketSha256() } });
+  if (isAccountDocKind(row.docKind) && row.userId) {
+    const [u] = await db().select().from(appUsers).where(eq(appUsers.id, row.userId)).limit(1);
+    return openRequestIsOutdated(row, {
+      current: { packetSha256: '' },
+      person: u ?? null,
+    });
+  }
+  return false;
+}
+
+/** 410 for a request that can no longer be signed: role gone, or text replaced. */
+export async function assertStillSignable(row: {
+  docKind: string;
+  docSha256: string;
+  userId: string | null;
+  signedAt: Date | null;
+  voidedAt: Date | null;
+}): Promise<void> {
+  await assertAgreementStillApplies(row);
+  if (await requestIsOutdated(row)) throw new HttpError(410, REPLACED_MESSAGE);
 }
 
 /**

@@ -4,6 +4,7 @@
  * to-do list, and the officer activity feed. No database, no clock: callers
  * pass `now`, so this is easy to test.
  */
+import { pledgeCountsForPublishing } from './agreement-rules';
 
 export type Tone = 'done' | 'waiting' | 'attention' | 'neutral';
 
@@ -393,17 +394,25 @@ export function memberTodos(input: {
       out.push({
         id: `doc-${kind}`,
         title: `Upload your ${lower}`,
-        detail: 'Needed before your listing goes live.',
+        // Insurance is not required to be listed; it earns the Insured badge.
+        detail:
+          kind === 'insurance'
+            ? 'Upload proof of general liability insurance to earn the Insured badge.'
+            : 'Needed before your listing goes live.',
         tab: 'listing',
         action: 'Upload',
         tone: 'neutral',
       });
   }
+  // Going public needs a signed Ethical Pledge (any version), so say that first.
+  const pledgeSigned = signs.some((s) => pledgeCountsForPublishing(s));
   if (!listed)
     out.push({
       id: 'listed',
       title: 'Your directory entry is not listed yet',
-      detail: 'Check your entry and tick the box when you are ready to be listed.',
+      detail: pledgeSigned
+        ? 'Check your entry and tick the box when you are ready to be listed.'
+        : 'Sign the Ethical Pledge first (under Paperwork to sign, or ask an officer to send it). Then tick the box on your entry when you are ready to be listed.',
       tab: 'listing',
       action: 'Edit entry',
       tone: 'neutral',

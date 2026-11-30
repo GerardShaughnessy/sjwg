@@ -2,7 +2,7 @@ import type { APIRoute } from 'astro';
 import { HttpError, clientIp, json, rateLimit, readJson, route } from '@/server/http';
 import { parseOrThrow } from '@/server/schemas';
 import { signSchema } from '@/server/esign-schemas';
-import { assertAgreementStillApplies } from '@/server/agreements';
+import { assertStillSignable } from '@/server/agreements';
 import { completeSignature, findByToken } from '@/server/esign';
 
 export const prerender = false;
@@ -21,8 +21,9 @@ export const POST: APIRoute = route(async (ctx) => {
       404,
       'This link is not working. If we emailed you more than once, use the newest email, or ask the Guild to send a new one.',
     );
-  // An officer or board agreement for someone no longer in that role: 410.
-  await assertAgreementStillApplies(row);
+  // 410 for an officer or board agreement for someone no longer in that role,
+  // or a request frozen with text that has since been replaced.
+  await assertStillSignable(row);
   const input = parseOrThrow(signSchema, await readJson(ctx));
   const out = await completeSignature(row, input, {
     ip,
