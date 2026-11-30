@@ -1,0 +1,2 @@
+ALTER TABLE "sign_requests" ADD COLUMN "prior_token_hashes" text[] DEFAULT '{}'::text[] NOT NULL;--> statement-breakpoint
+CREATE INDEX "sign_requests_prior_tokens_idx" ON "sign_requests" USING gin ("prior_token_hashes");

@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNotNull, isNull, gt, ne, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNotNull, isNull, gt, ne, or, sql } from 'drizzle-orm';
 import { db } from './db/client';
 import { appUsers, members, signEvents, signRequests } from './db/schema';
 import {
@@ -22,6 +22,7 @@ import {
   guildTime,
   hashSignToken,
   isExpired,
+  keepPriorHashes,
   linkState,
   memberSignerEmail,
   newSignToken,
@@ -282,7 +283,11 @@ async function getRow(id: string): Promise<SignRow> {
   return row;
 }
 
-/** A new link for the same frozen document. The old link stops working. */
+/**
+ * A new link for the same frozen document. Links from earlier emails keep
+ * working (see priorTokenHashes) until the request's expiry, which the resend
+ * moves out to 30 days from now.
+ */
 export async function resendSignRequest(id: string, by: Pick<AppSession, 'name'>) {
   const row = await getRow(id);
   if (row.signedAt) throw new HttpError(409, 'That was already signed.');
@@ -290,9 +295,19 @@ export async function resendSignRequest(id: string, by: Pick<AppSession, 'name'>
   const { token, tokenHash, expiresAt } = newSignToken();
   const [updated] = await db()
     .update(signRequests)
-    .set({ tokenHash, tokenExpiresAt: expiresAt })
+    .set({
+      tokenHash,
+      tokenExpiresAt: expiresAt,
+      priorTokenHashes: keepPriorHashes(row.tokenHash, row.priorTokenHashes),
+    })
     .where(
-      and(eq(signRequests.id, id), isNull(signRequests.signedAt), isNull(signRequests.voidedAt)),
+      and(
+        eq(signRequests.id, id),
+        isNull(signRequests.signedAt),
+        isNull(signRequests.voidedAt),
+        // Rotate only from the hash just read, so two resends at once cannot drop a link.
+        eq(signRequests.tokenHash, row.tokenHash),
+      ),
     )
     .returning();
   if (!updated) throw new HttpError(409, 'That request changed. Reload and try again.');
@@ -329,13 +344,23 @@ export async function getSignRequest(id: string): Promise<SignRow | null> {
   return row ?? null;
 }
 
+/**
+ * The request a link opens: its current link, or one from an earlier email
+ * (kept by a resend). Expiry, voiding and signing are checked by linkState
+ * on the row, the same for every link.
+ */
 export async function findByToken(token: string): Promise<SignRow | null> {
   const hash = hashSignToken(token);
   if (!hash) return null;
   const [row] = await db()
     .select()
     .from(signRequests)
-    .where(eq(signRequests.tokenHash, hash))
+    .where(
+      or(
+        eq(signRequests.tokenHash, hash),
+        sql`${signRequests.priorTokenHashes} @> array[${hash}]::text[]`,
+      ),
+    )
     .limit(1);
   return row ?? null;
 }

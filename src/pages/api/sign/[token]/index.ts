@@ -17,7 +17,10 @@ export const POST: APIRoute = route(async (ctx) => {
     throw new HttpError(429, 'Too many tries. Wait a few minutes and try again.');
   const row = await findByToken(ctx.params.token ?? '');
   if (!row)
-    throw new HttpError(404, 'This signing link is not right. Ask the Guild to send a new one.');
+    throw new HttpError(
+      404,
+      'This link is not working. If we emailed you more than once, use the newest email, or ask the Guild to send a new one.',
+    );
   // An officer or board agreement for someone no longer in that role: 410.
   await assertAgreementStillApplies(row);
   const input = parseOrThrow(signSchema, await readJson(ctx));

@@ -99,6 +99,13 @@
       "when": 1795561857475,
       "tag": "0013_public_email",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1795996839828,
+      "tag": "0014_sign_prior_tokens",
+      "breakpoints": true
     }
   ]
 }

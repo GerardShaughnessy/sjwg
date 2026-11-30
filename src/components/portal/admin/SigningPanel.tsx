@@ -89,7 +89,12 @@ export default function SigningPanel() {
   }
 
   async function resend(r: SignRequestView) {
-    if (!window.confirm(`Send ${r.signerName} a new link? The old link will stop working.`)) return;
+    if (
+      !window.confirm(
+        `Send ${r.signerName} a new link? Links from earlier emails keep working until it expires.`,
+      )
+    )
+      return;
     setError('');
     try {
       report(await signing.resend(r.id), 'Sent a new link to');

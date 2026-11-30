@@ -740,6 +740,15 @@ export const signRequests = pgTable(
     /** An account's own agreement (officer or board). Officers and directors may have no member row. */
     userId: uuid('user_id').references(() => appUsers.id, { onDelete: 'set null' }),
     tokenHash: text('token_hash').notNull(),
+    /**
+     * Hashes of links emailed before the latest resend (newest first, at most
+     * a few). They keep working until tokenExpiresAt, so an older email still
+     * opens the same request.
+     */
+    priorTokenHashes: text('prior_token_hashes')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
     tokenExpiresAt: timestamp('token_expires_at', { withTimezone: true }).notNull(),
     /** sent, viewed, signed, voided */
     status: text('status').notNull().default('sent'),
@@ -759,6 +768,7 @@ export const signRequests = pgTable(
   },
   (t) => [
     uniqueIndex('sign_requests_token_idx').on(t.tokenHash),
+    index('sign_requests_prior_tokens_idx').using('gin', t.priorTokenHashes),
     index('sign_requests_member_idx').on(t.memberId),
     index('sign_requests_user_idx').on(t.userId),
     /** One open request per account and agreement, so a double click cannot send two. */

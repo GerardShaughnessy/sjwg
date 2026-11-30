@@ -28,6 +28,17 @@ export function hashSignToken(token: string): string | null {
   return TOKEN_PATTERN.test(token) ? sha256(token) : null;
 }
 
+/** How many earlier links a request keeps working after resends. */
+export const MAX_PRIOR_TOKENS = 5;
+
+/**
+ * The earlier link hashes to keep on a resend: the one being replaced first,
+ * then the ones already kept, newest first, at most MAX_PRIOR_TOKENS.
+ */
+export function keepPriorHashes(current: string, prior: readonly string[] | null | undefined) {
+  return [current, ...(prior ?? []).filter((h) => h !== current)].slice(0, MAX_PRIOR_TOKENS);
+}
+
 export function isExpired(expiresAt: Date, now = new Date()): boolean {
   return expiresAt.getTime() <= now.getTime();
 }

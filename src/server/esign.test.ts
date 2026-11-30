@@ -6,7 +6,9 @@ import {
   hashSignToken,
   htmlToParagraphs,
   isExpired,
+  keepPriorHashes,
   linkState,
+  MAX_PRIOR_TOKENS,
   memberSignerEmail,
   newSignToken,
 } from './esign-core';
@@ -42,6 +44,17 @@ describe('sign tokens', () => {
     expect(isExpired(new Date('2026-11-21T11:59:59Z'), now)).toBe(true);
     expect(isExpired(new Date('2026-11-21T12:00:00Z'), now)).toBe(true);
     expect(isExpired(new Date('2026-11-21T12:00:01Z'), now)).toBe(false);
+  });
+  it('keeps the replaced link and a few earlier ones on a resend, newest first', () => {
+    expect(keepPriorHashes('a', [])).toEqual(['a']);
+    expect(keepPriorHashes('b', ['a'])).toEqual(['b', 'a']);
+    expect(keepPriorHashes('b', null)).toEqual(['b']);
+    // Never the same hash twice.
+    expect(keepPriorHashes('a', ['a', 'z'])).toEqual(['a', 'z']);
+    // Bounded: the oldest falls off.
+    const many = keepPriorHashes('g', ['f', 'e', 'd', 'c', 'b', 'a']);
+    expect(many).toEqual(['g', 'f', 'e', 'd', 'c']);
+    expect(many).toHaveLength(MAX_PRIOR_TOKENS);
   });
   it('gates links by state', () => {
     const base = {
