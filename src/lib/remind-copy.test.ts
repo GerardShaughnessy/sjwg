@@ -19,4 +19,12 @@ describe('reminder wording', () => {
     expect(emailedJustNow([])).toBe('');
     expect(emailedJustNow(['Greg Miller', 'Greg Miller'])).toBe('Emailed just now: Greg Miller.');
   });
+  it('never says everyone signed when someone was skipped for having no email', () => {
+    const t = nothingToSend(0, ['Sam Mason', 'Sam Mason', 'Kevin Richard']);
+    expect(t).not.toContain('Everyone has signed');
+    expect(t).toBe(
+      'Nothing to send. Not signed, with no email on file: Sam Mason, Kevin Richard. Everyone else has signed.',
+    );
+    expect(nothingToSend(1, ['Sam Mason'])).toContain('emailed in the last 10 minutes');
+  });
 });

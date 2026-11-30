@@ -339,6 +339,7 @@ export function RemindEveryone() {
   const [doneJustMailed, setDoneJustMailed] = useState<NonNullable<RemindPreview['justMailed']>>(
     [],
   );
+  const [doneNoEmail, setDoneNoEmail] = useState<string[]>([]);
   const [err, setErr] = useState('');
 
   async function load() {
@@ -359,6 +360,7 @@ export function RemindEveryone() {
       const r = await api.remindAll();
       setResults(r.results);
       setDoneJustMailed(r.justMailed ?? []);
+      setDoneNoEmail((r.noEmail ?? []).map((m) => m.name));
       setStage('done');
     } catch (e) {
       setErr(msg(e, 'Could not send the reminders.'));
@@ -395,7 +397,12 @@ export function RemindEveryone() {
         {(stage === 'preview' || stage === 'sending') && preview && (
           <div className="flex flex-col gap-3">
             {rows.length === 0 ? (
-              <p className="font-semibold">{nothingToSend(preview.justMailed?.length ?? 0)}</p>
+              <p className="font-semibold">
+                {nothingToSend(
+                  preview.justMailed?.length ?? 0,
+                  preview.noEmail.map((m) => m.name),
+                )}
+              </p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-[0.92rem]">
@@ -435,7 +442,7 @@ export function RemindEveryone() {
                 Not sent again.
               </p>
             )}
-            {preview.noEmail.length > 0 && (
+            {rows.length > 0 && preview.noEmail.length > 0 && (
               <p className="text-ash text-[0.9rem]">
                 No email on file, so not included: {preview.noEmail.map((m) => m.name).join(', ')}.
               </p>
@@ -470,9 +477,12 @@ export function RemindEveryone() {
             <Status>
               {[
                 results.length === 0
-                  ? nothingToSend(doneJustMailed.length)
+                  ? nothingToSend(doneJustMailed.length, doneNoEmail)
                   : `Sent ${plural(sent, 'email', 'emails')}.${failed.length ? ` ${failed.length} did not go out.` : ''}`,
                 emailedJustNow(doneJustMailed.map((s) => `${s.name} (${REMIND_DOC[s.doc]})`)),
+                results.length > 0 && doneNoEmail.length > 0
+                  ? `No email on file, so not included: ${doneNoEmail.join(', ')}.`
+                  : '',
               ]
                 .filter(Boolean)
                 .join(' ')}
