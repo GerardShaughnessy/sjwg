@@ -1,0 +1,83 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageHeader from '@/components/ui/PageHeader.astro';
+import UnsubscribeForm from '@/components/forms/UnsubscribeForm';
+import { unsubscribePage } from '@/server/unsubscribe-page';
+import { getSubscriber, unsubscribeById } from '@/server/db/queries/subscribers';
+import { UNSUBSCRIBED_MESSAGE } from '@/server/unsubscribe';
+
+export const prerender = false;
+
+/**
+ * Leave the Guild news list. A signed link (/unsubscribe?s=&t=) asks first and
+ * only a POST unsubscribes, so mail scanners that open links change nothing.
+ * Mail apps' one-click unsubscribe (RFC 8058) POSTs to the same link.
+ * Without a link, a form takes an email and always gives the same answer.
+ */
+const method = Astro.request.method;
+const body = method === 'POST' ? await Astro.request.text().catch(() => '') : '';
+const view = await unsubscribePage(
+  { method, url: Astro.url, body },
+  { getSubscriber, unsubscribeById },
+);
+if (view.kind === 'invalid') Astro.response.status = 400;
+// A mail app's one-click request needs only a 2xx; it never shows the page.
+if (view.kind === 'done' && view.oneClick)
+  return new Response(UNSUBSCRIBED_MESSAGE, {
+    status: 200,
+    headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' },
+  });
+Astro.response.headers.set('cache-control', 'no-store');
+const action = `${Astro.url.pathname}${Astro.url.search}`;
+const btn =
+  'bg-brick text-paper hover:bg-kiln inline-flex min-h-[3.25rem] items-center justify-center px-7 py-3 font-sans text-[1.0625rem] leading-none font-semibold';
+---
+
+<BaseLayout
+  title="Unsubscribe"
+  description="Stop getting Guild news emails."
+  noindex
+  suppressWelcome
+>
+  <PageHeader title="Unsubscribe" lede="Stop getting Guild news emails." />
+  <div class="wrap py-12 md:py-16">
+    {view.kind === 'confirm' && (
+      <form method="post" action={action} class="flex max-w-[48ch] flex-col gap-6 font-sans">
+        <p class="text-[1.125rem] leading-relaxed">
+          Unsubscribe <strong class="break-all">{view.email}</strong>?
+        </p>
+        <input type="hidden" name="confirm" value="yes" />
+        <div>
+          <button type="submit" class={btn}>
+            Unsubscribe
+          </button>
+        </div>
+      </form>
+    )}
+    {view.kind === 'done' && (
+      <p
+        role="status"
+        class="max-w-[48ch] border-t-4 border-brass bg-paper p-6 font-sans text-[1.125rem] leading-relaxed"
+      >
+        {UNSUBSCRIBED_MESSAGE}
+      </p>
+    )}
+    {view.kind === 'invalid' && (
+      <div class="flex flex-col gap-8">
+        <p class="max-w-[56ch] font-sans text-[1.0625rem] leading-relaxed">
+          That unsubscribe link doesn&rsquo;t work. It may have been cut off. Type your email below
+          instead, or write to hello@sjwg.org.
+        </p>
+        <UnsubscribeForm client:load />
+      </div>
+    )}
+    {view.kind === 'form' && (
+      <div class="flex flex-col gap-8">
+        <p class="max-w-[56ch] font-sans text-[1.0625rem] leading-relaxed">
+          Type the email that gets Guild news and we&rsquo;ll take it off the list.
+        </p>
+        <UnsubscribeForm client:load />
+      </div>
+    )}
+  </div>
+</BaseLayout>

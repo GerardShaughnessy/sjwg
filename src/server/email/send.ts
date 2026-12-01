@@ -14,6 +14,8 @@ export interface SendOptions {
   logSubject?: string;
   /** Files to attach, e.g. a signed PDF. Resend takes a Buffer or base64 string. */
   attachments?: { filename: string; content: Buffer | string }[];
+  /** Extra headers, e.g. List-Unsubscribe on newsletter mail (see withUnsubscribe). */
+  headers?: Record<string, string>;
 }
 
 export type SendResult =
@@ -44,6 +46,7 @@ export async function sendEmail(opts: SendOptions): Promise<SendResult> {
         text: opts.email.text,
         html: opts.email.html,
         ...(opts.attachments?.length ? { attachments: opts.attachments } : {}),
+        ...(opts.headers && Object.keys(opts.headers).length ? { headers: opts.headers } : {}),
       });
       result = error
         ? { status: 'failed', error: error.message }

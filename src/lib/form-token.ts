@@ -28,7 +28,8 @@ export type TokenForm =
   | 'partner'
   | 'membership'
   | 'interest'
-  | 'message';
+  | 'message'
+  | 'unsubscribe';
 
 /**
  * Fetches a signed spam-check token when a public form opens. The server

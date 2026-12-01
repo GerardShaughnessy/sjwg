@@ -149,6 +149,8 @@ export const formSchemas = {
     trade: trimmed(120).min(1, 'What trade are you in? "None yet" is fine.'),
     skills: optionalText,
     comments: optionalText,
+    /** "Send me occasional Guild news", unticked by default. Only true joins the list. */
+    newsOptIn: z.boolean().default(false),
     website: honeypot,
   }),
   rsvp: z
@@ -514,6 +516,11 @@ export const serviceHoursSchema = z.object({
 
 /* ---------------------------------------------------------- email list */
 export const SUBSCRIBE_SOURCES = ['popup', 'footer', 'contact', 'donate', 'site'] as const;
+
+/** The "type your email" unsubscribe form. */
+export const unsubscribeSchema = z.object({
+  email: emailField.transform((v) => v.toLowerCase()),
+});
 
 export const subscribeSchema = z.object({
   email: emailField.transform((v) => v.toLowerCase()),

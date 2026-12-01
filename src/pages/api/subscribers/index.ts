@@ -6,5 +6,6 @@ export const prerender = false;
 
 export const GET: APIRoute = route(async (ctx) => {
   requireRole(ctx, 'admin');
-  return json(await listSubscribers());
+  // Everyone, so the panel can count (and show) the people who unsubscribed.
+  return json(await listSubscribers({ includeUnsubscribed: true }));
 });

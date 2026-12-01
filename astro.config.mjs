@@ -7,7 +7,7 @@ import tailwindcss from '@tailwindcss/vite';
 
 /** Routes that are private or per-visitor and must stay out of the sitemap. */
 const PRIVATE =
-  /\/(portal|login|forgot-password|reset-password|invite|request\/track|donate\/thank-you|api)(\/|$)/;
+  /\/(portal|login|forgot-password|reset-password|invite|request\/track|donate\/thank-you|unsubscribe|api)(\/|$)/;
 
 // When a real domain exists, set `site` so canonical URLs and the sitemap are correct.
 export default defineConfig({
@@ -17,6 +17,9 @@ export default defineConfig({
   // Public pages are prerendered. Routes that export `prerender = false`
   // (portal, auth, api) run on demand in one Netlify function.
   output: 'static',
+  // The same cross-site form check runs in src/middleware.ts (origin-check.ts),
+  // which lets RFC 8058 one-click unsubscribe through on a signed link.
+  security: { checkOrigin: false },
   adapter: netlify({ imageCDN: false }),
   integrations: [react(), sitemap({ filter: (page) => !PRIVATE.test(page) })],
   vite: {

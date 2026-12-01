@@ -26,7 +26,11 @@ export const POST: APIRoute = route(async (ctx) => {
   if (!rateLimit(`form:${kind}:${ip ?? 'none'}`, 5, 10 * 60 * 1000))
     throw badRequest('Too many messages in a row. Wait a few minutes and try again.');
   requireFormToken(kind, raw);
-  const data = parseOrThrow(schema, raw) as Record<string, string>;
+  const parsed = parseOrThrow(schema, raw) as Record<string, unknown>;
+  // The pop-up's news box. Kept apart so every other field stays a string.
+  const newsOptIn = parsed.newsOptIn === true;
+  delete parsed.newsOptIn;
+  const data = parsed as Record<string, string>;
   const ipHash = hashIp(ip);
   await enforceDurableLimits({
     table: formSubmissions,
@@ -49,25 +53,31 @@ export const POST: APIRoute = route(async (ctx) => {
     .insert(formSubmissions)
     .values({
       kind,
-      payload: data,
+      payload: kind === 'interest' ? { ...data, newsOptIn } : data,
       email: data.email ?? null,
       name: data.name ?? null,
       ipHash,
     })
     .returning({ id: formSubmissions.id });
-  // The home page pop-up also puts him on the monthly email list.
-  if (kind === 'interest' && data.email)
+  // Only a pop-up sign-up with "Send me occasional Guild news" ticked joins the
+  // email list (from 2026-11-30), and it records opted_in_at. Unticked, nothing
+  // on the list changes, so an existing subscriber is left as they were.
+  if (kind === 'interest' && newsOptIn && data.email)
     await addSubscriber({
       email: data.email.toLowerCase(),
       name: data.name,
       source: 'popup',
       ipHash,
+      optedIn: true,
     });
   {
     const to = recipientsFor(kind, data.topic);
     const res = await sendEmail({
       to,
-      email: formNotification(kind, data),
+      email: formNotification(
+        kind,
+        kind === 'interest' ? { ...data, guildNews: newsOptIn ? 'Yes' : 'No' } : data,
+      ),
       template: `form-${kind}`,
       replyTo: data.email,
       related: { type: 'form', id: row.id },

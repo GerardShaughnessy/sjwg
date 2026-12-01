@@ -16,6 +16,7 @@ export const TOKEN_FORMS = [
   'membership',
   'interest',
   'message',
+  'unsubscribe',
 ] as const;
 export type TokenForm = (typeof TOKEN_FORMS)[number];
 

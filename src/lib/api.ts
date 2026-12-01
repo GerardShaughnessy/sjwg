@@ -226,7 +226,7 @@ export const track = {
 
 /* ------------------------------------------------------------------ forms */
 export const forms = {
-  submit: (kind: Exclude<FormKind, 'rsvp'>, payload: Record<string, string>) =>
+  submit: (kind: Exclude<FormKind, 'rsvp'>, payload: Record<string, string | boolean>) =>
     call<{ id: string }>(`/api/forms/${kind}`, json('POST', payload)),
 };
 
@@ -769,6 +769,7 @@ export type SubscriberView = {
   name: string | null;
   source: string;
   optedInAt: string | null;
+  unsubscribedAt: string | null;
   createdAt: string;
 };
 
@@ -782,4 +783,8 @@ export const emailList = {
   }) => mutate<{ ok: true }>('/api/subscribe', json('POST', input)),
   list: () => call<SubscriberView[]>('/api/subscribers'),
   csvUrl: '/api/subscribers/export.csv',
+  csvAllUrl: '/api/subscribers/export.csv?all=1',
+  /** "Type your email" unsubscribe. Always answers the same, on or off the list. */
+  unsubscribe: (input: { email: string; website?: string; formToken?: string }) =>
+    mutate<{ ok: true; message: string }>('/api/unsubscribe', json('POST', input)),
 };

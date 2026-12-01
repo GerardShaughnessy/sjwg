@@ -56,3 +56,18 @@ describe('the email log subject', () => {
     expect(JSON.stringify(fake.logged)).not.toContain('Mary');
   });
 });
+
+describe('custom headers', () => {
+  it('passes headers through to Resend', async () => {
+    const headers = {
+      'List-Unsubscribe': '<https://example.org/unsubscribe?s=1&t=x>',
+      'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+    };
+    await sendEmail({ to: 'a@b.co', email, template: 'newsletter', headers });
+    expect(fake.sent[0].headers).toEqual(headers);
+  });
+  it('sends no headers field when none are given', async () => {
+    await sendEmail({ to: 'a@b.co', email, template: 't' });
+    expect('headers' in fake.sent[0]).toBe(false);
+  });
+});

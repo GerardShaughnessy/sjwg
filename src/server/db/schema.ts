@@ -483,6 +483,25 @@ export const subscribers = pgTable(
   (t) => [uniqueIndex('subscribers_email_idx').on(t.email)],
 );
 
+/**
+ * One row per "unsubscribe by email" form sent, for the abuse limits only: a
+ * hash of the typed email, a hash of the address, and when. Nothing here says
+ * whether the email was on the list.
+ */
+export const unsubscribeRequests = pgTable(
+  'unsubscribe_requests',
+  {
+    id: id(),
+    emailHash: text('email_hash').notNull(),
+    ipHash: text('ip_hash'),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index('unsubscribe_requests_created_idx').on(t.createdAt),
+    index('unsubscribe_requests_email_idx').on(t.emailHash, t.createdAt),
+  ],
+);
+
 /* ------------------------------------------------------------------ tasks */
 /** The officers' to-do board. `waitingOn` names an outside party (Greg, the IRS) when no login fits. */
 export const tasks = pgTable(

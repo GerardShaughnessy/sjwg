@@ -1,6 +1,7 @@
 import { defineMiddleware } from 'astro:middleware';
 import type { APIContext, MiddlewareNext } from 'astro';
 import { withSecurityHeaders } from '@/server/security-headers';
+import { crossSiteForbidden, isForbiddenCrossSite } from '@/server/origin-check';
 import {
   processAuthMiddleware,
   DEFAULT_AUTH_SKIP_ROUTES,
@@ -18,6 +19,8 @@ import {
 export const onRequest = defineMiddleware(async (context, next) => {
   // Prerendered pages run this at build time. Netlify adds their headers.
   if (context.isPrerendered) return next();
+  if (isForbiddenCrossSite(context.request, context.url))
+    return withSecurityHeaders(crossSiteForbidden(context.request.method));
   return withSecurityHeaders(await gate(context, next));
 });
 

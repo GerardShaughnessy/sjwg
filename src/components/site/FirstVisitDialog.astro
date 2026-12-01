@@ -4,7 +4,8 @@
  * visitor has had a moment with the page (6 seconds or a third of the way
  * down). Home page only, and only once per browser: the flag is written when
  * it opens, so it never comes back, whatever he does with it. The form goes to
- * /api/forms/interest, which emails the Guild and adds him to the email list.
+ * /api/forms/interest, which emails the Guild. Only a ticked "Send me occasional
+ * Guild news" box (unticked by default) adds him to the email list.
  */
 import InquiryForm from '@/components/forms/InquiryForm';
 import { TAX_STATUS } from '@/config/site';
@@ -51,9 +52,10 @@ const offers = ['Networking', 'Social Events', 'Spiritual Direction', 'Volunteer
         client:idle
         kind="interest"
         idPrefix="welcome"
+        newsOptIn
         submitLabel="Count me in"
         successTitle="Welcome to the Guild."
-        successBody="Thank you. One of us will be in touch soon, and you will hear about our next holy hour, work day, and get-together by email."
+        successBody="Thank you. One of us will be in touch soon to tell you about our next holy hour, work day, and get-together."
         fields={[
           { id: 'name', label: 'Name', required: true, autoComplete: 'name' },
           { id: 'email', label: 'Email', type: 'email', required: true, autoComplete: 'email' },

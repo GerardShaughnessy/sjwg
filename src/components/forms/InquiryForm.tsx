@@ -31,6 +31,8 @@ interface Props {
    * values[key]. Unknown keys are ignored. Used for /get-involved?topic=pledge.
    */
   prefillFromQuery?: { param: string; field: string; values: Record<string, string> };
+  /** Show "Send me occasional Guild news" (unticked) and send its answer as newsOptIn. */
+  newsOptIn?: boolean;
 }
 
 /**
@@ -47,6 +49,7 @@ export default function InquiryForm({
   successBody,
   idPrefix = kind,
   prefillFromQuery,
+  newsOptIn: askNews = false,
 }: Props) {
   const [values, setValues] = useState<Record<string, string>>(() =>
     Object.fromEntries(fields.map((f) => [f.id, ''])),
@@ -56,6 +59,8 @@ export default function InquiryForm({
   const [sent, setSent] = useState(false);
   const [submitError, setSubmitError] = useState('');
   const [honey, setHoney] = useState('');
+  /** Unticked unless they tick it. */
+  const [newsOptIn, setNewsOptIn] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const doneRef = useRef<HTMLHeadingElement>(null);
   const formToken = useFormToken(kind);
@@ -112,6 +117,7 @@ export default function InquiryForm({
     try {
       await forms.submit(kind, {
         ...values,
+        ...(askNews ? { newsOptIn } : {}),
         website: honey,
         formToken: await formToken.ensure(),
       });
@@ -177,6 +183,26 @@ export default function InquiryForm({
           />
         );
       })}
+      {askNews && (
+        <label
+          htmlFor={fid('newsOptIn')}
+          className="flex cursor-pointer items-start gap-3 font-sans"
+        >
+          <input
+            type="checkbox"
+            id={fid('newsOptIn')}
+            checked={newsOptIn}
+            onChange={(e) => setNewsOptIn(e.target.checked)}
+            className="accent-brick mt-1 h-5 w-5 shrink-0"
+          />
+          <span>
+            <span className="block font-semibold">Send me occasional Guild news</span>
+            <span className="text-ash block text-[0.95rem]">
+              News and invitations, a few emails a year. Unsubscribe anytime.
+            </span>
+          </span>
+        </label>
+      )}
       <div className="flex flex-wrap items-center gap-4">
         <div
           className="absolute top-auto -left-[9999px] h-px w-px overflow-hidden"
