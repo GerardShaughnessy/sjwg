@@ -210,7 +210,7 @@ export const HELP_SECTIONS: HelpSection[] = [
           'Press Save entry. The public site updates in a few minutes.',
         ],
         notes: [
-          'If you hide your listing later, you need to sign the Ethical Pledge again before showing it.',
+          'You can hide your listing and show it again anytime. Only someone who has not signed the Ethical Pledge needs to sign it first.',
         ],
       },
       {
@@ -346,7 +346,7 @@ export const HELP_SECTIONS: HelpSection[] = [
         ],
         notes: [
           '"Not opted in" means an older Christmas RSVP added them before the news box existed. Check with the Executive Director before emailing them.',
-          'People who unsubscribed are left out of the plain download. Their unsubscribe_url is blank.',
+          'People who unsubscribed are left out of the plain download. If you download everyone (including those who left), their unsubscribe_url is blank.',
           'Anyone can also unsubscribe by typing their email on the Unsubscribe page.',
         ],
         shot: shot(

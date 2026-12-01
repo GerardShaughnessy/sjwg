@@ -79,7 +79,6 @@ export async function listHelpContacts(): Promise<HelpContact[]> {
   const rows = await db()
     .select({
       name: appUsers.name,
-      email: appUsers.email,
       title: appUsers.title,
       siteAdmin: appUsers.siteAdmin,
       vendorService: appUsers.vendorService,
@@ -87,9 +86,9 @@ export async function listHelpContacts(): Promise<HelpContact[]> {
     .from(appUsers)
     .where(and(eq(appUsers.role, 'admin'), eq(appUsers.disabled, false)))
     .orderBy(asc(appUsers.name));
-  return rows.map((r) => ({
-    // Fall back to the part before @ so an unnamed account never shows a full address.
-    name: r.name || r.email.split('@')[0]!,
+  // Accounts without a name are left out rather than showing any part of an email.
+  return rows.filter((r) => (r.name ?? '').trim() !== '').map((r) => ({
+    name: r.name!.trim(),
     title: r.title,
     siteAdmin: r.siteAdmin,
     service: r.vendorService,
