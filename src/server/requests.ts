@@ -1,3 +1,4 @@
+import { publicListingWhere } from './db/queries/roster';
 import type { APIContext } from 'astro';
 import { db } from './db/client';
 import { members, requestEvents, requestPhotos, requests } from './db/schema';
@@ -93,12 +94,12 @@ export async function createRequest(
   }
 
   const d = db();
-  /* Asked for by name from the directory. Only a public member can be picked. */
+  /* Asked for by name from the roster. Only a listed member (public, pledge signed) can be picked. */
   const [askedFor] = answers.memberId
     ? await d
         .select({ id: members.id, name: members.name })
         .from(members)
-        .where(and(eq(members.id, answers.memberId), eq(members.public, true)))
+        .where(and(eq(members.id, answers.memberId), publicListingWhere()))
         .limit(1)
     : [];
 

@@ -39,7 +39,7 @@ export const LOG_IN = 'Log in to do that.';
 /** Pages and API prefixes that need a logged-in Guild member (or officer). */
 const PROTECTED = [
   /^\/portal(\/|$)/,
-  /^\/api\/(requests|me|posts|events|sponsors|donations|invitations|members|announcements|hours|portal|users|tasks|agreements|files\/requests|documents|aid|sign|subscribers|rsvp\/list)(\/|$)/,
+  /^\/api\/(requests|me|posts|events|sponsors|donations|invitations|members|announcements|hours|portal|users|tasks|agreements|files\/requests|documents|aid|sign|subscribers|rsvp\/list|rsvp\/export\.csv)(\/|$)/,
 ];
 
 /** An emailed signing link: /api/sign/<43-character token>, its PDF, and its view ping. */

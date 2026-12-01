@@ -14,7 +14,12 @@ const SAFE = new Set(['GET', 'HEAD', 'OPTIONS']);
 export function isForbiddenCrossSite(request: Request, url: URL): boolean {
   if (SAFE.has(request.method)) return false;
   if (isSignedUnsubscribe(request.method, url)) return false;
-  const sameOrigin = request.headers.get('origin') === url.origin;
+  const origin = request.headers.get('origin');
+  const sameOrigin = origin === url.origin;
+  // Stricter than Astro: any unsafe request that names another origin is refused,
+  // whatever its content type (JSON included). Stripe and one-click unsubscribe
+  // send no Origin, so they are judged by the rules below.
+  if (origin !== null && !sameOrigin) return true;
   const type = request.headers.get('content-type');
   if (type !== null) {
     const formLike = FORM_TYPES.some((t) => type.toLowerCase().includes(t));

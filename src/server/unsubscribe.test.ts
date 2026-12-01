@@ -149,6 +149,27 @@ describe('/unsubscribe page', () => {
   });
 });
 
+describe('cross-site check, hardened', () => {
+  const req = (method: string, u: string, headers: Record<string, string>) =>
+    new Request(u, { method, headers, body: method === 'GET' ? undefined : '{}' });
+  const api = 'https://sjwg.org/api/tasks';
+  const url = new URL(api);
+  it('refuses JSON and any unsafe method from another origin', () => {
+    for (const m of ['POST', 'PUT', 'PATCH', 'DELETE'])
+      expect(isForbiddenCrossSite(req(m, api, { 'content-type': 'application/json', origin: 'https://evil.example' }), url)).toBe(true);
+  });
+  it('refuses a null origin and a form post with no origin', () => {
+    expect(isForbiddenCrossSite(req('POST', api, { 'content-type': 'application/json', origin: 'null' }), url)).toBe(true);
+    expect(isForbiddenCrossSite(req('POST', api, { 'content-type': 'text/plain' }), url)).toBe(true);
+    expect(isForbiddenCrossSite(req('POST', api, {}), url)).toBe(true);
+  });
+  it('allows same-origin JSON and an origin-less JSON post (Stripe webhooks)', () => {
+    expect(isForbiddenCrossSite(req('POST', api, { 'content-type': 'application/json', origin: 'https://sjwg.org' }), url)).toBe(false);
+    const hook = 'https://sjwg.org/api/webhooks/stripe';
+    expect(isForbiddenCrossSite(req('POST', hook, { 'content-type': 'application/json' }), new URL(hook))).toBe(false);
+  });
+});
+
 describe('cross-site check', () => {
   const post = (u: string, headers: Record<string, string>) =>
     new Request(u, { method: 'POST', headers, body: 'List-Unsubscribe=One-Click' });
