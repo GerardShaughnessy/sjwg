@@ -483,8 +483,8 @@ function Detail({
             </p>
             {t.bio && <p className="italic">“{t.bio}”</p>}
             <p className="text-ash text-[0.9rem]">
-              Contact on the public listing: {CONTACT_DISPLAY_LABELS[t.contactDisplay]}. Only the
-              tradesman can change this.
+              Contact on the public listing: {CONTACT_DISPLAY_LABELS[t.contactDisplay]}. Only they can
+              change this.
             </p>
           </div>
         )}
