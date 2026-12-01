@@ -82,8 +82,17 @@ export const POST: APIRoute = route(async (ctx) => {
     .insert(formSubmissions)
     .values({ kind: 'rsvp', payload, email, name: data.name, ipHash })
     .returning({ id: formSubmissions.id });
-  // Every RSVP, Yes or No, joins the Guild email list; the form says so.
-  await addSubscriber({ email, name: data.name, source: 'christmas-rsvp', ipHash });
+  // Only an RSVP with "Send me occasional Guild news" ticked joins the email
+  // list (from 2026-11-30; earlier RSVPs were added by notice). The answer is
+  // also kept in the payload for the RSVP export.
+  if (data.newsOptIn)
+    await addSubscriber({
+      email,
+      name: data.name,
+      source: 'christmas-rsvp',
+      ipHash,
+      optedIn: true,
+    });
   const yes = others + party;
   {
     const to = recipientsFor('rsvp');

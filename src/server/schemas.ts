@@ -169,6 +169,8 @@ export const formSchemas = {
       attending: z.enum(['yes', 'no'], { message: 'Yes or no?' }),
       adults: z.coerce.number().int().min(0).max(10).default(0),
       children: z.coerce.number().int().min(0).max(10).default(0),
+      /** "Send me occasional Guild news", unticked by default. Only true joins the list. */
+      newsOptIn: z.boolean().default(false),
       website: honeypot,
     })
     .superRefine((v, ctx) => {

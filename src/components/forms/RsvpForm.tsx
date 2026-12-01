@@ -17,6 +17,8 @@ export default function RsvpForm() {
   const [status, setStatus] = useState<RsvpStatus | null>(null);
   const [v, setV] = useState({ name: '', email: '', phone: '', adults: '1', children: '0' });
   const [attending, setAttending] = useState<'' | 'yes' | 'no'>('');
+  /** "Send me occasional Guild news": unticked unless they tick it. */
+  const [newsOptIn, setNewsOptIn] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [pending, setPending] = useState(false);
   const [submitError, setSubmitError] = useState('');
@@ -66,6 +68,7 @@ export default function RsvpForm() {
         attending,
         adults: attending === 'yes' ? Number(v.adults) || 0 : 0,
         children: attending === 'yes' ? Number(v.children) || 0 : 0,
+        newsOptIn,
         website: honey,
         formToken: await formToken.ensure(),
       });
@@ -232,10 +235,21 @@ export default function RsvpForm() {
           {submitError}
         </p>
       )}
-      <p className="text-ash font-sans text-[0.95rem]">
-        We&rsquo;ll also add you to the Guild&rsquo;s email list for news and invitations, a few
-        emails a year. No spam, and you can reply to any of them to be taken off.
-      </p>
+      <label htmlFor="rsvp-newsOptIn" className="flex cursor-pointer items-start gap-3 font-sans">
+        <input
+          type="checkbox"
+          id="rsvp-newsOptIn"
+          checked={newsOptIn}
+          onChange={(e) => setNewsOptIn(e.target.checked)}
+          className="accent-brick mt-1 h-5 w-5 shrink-0"
+        />
+        <span>
+          <span className="block font-semibold">Send me occasional Guild news</span>
+          <span className="text-ash block text-[0.95rem]">
+            News and invitations, a few emails a year. Reply to any of them to be taken off.
+          </span>
+        </span>
+      </label>
       <div className="flex items-center gap-4">
         <PrimaryButton pending={pending}>Send RSVP</PrimaryButton>
         {pending && <FormStatus>Sending.</FormStatus>}

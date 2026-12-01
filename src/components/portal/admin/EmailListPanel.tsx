@@ -8,7 +8,12 @@ const SOURCE_LABEL: Record<string, string> = {
   contact: 'Contact page',
   donate: 'Donate page',
   site: 'Site',
+  'christmas-rsvp': 'Christmas RSVP',
 };
+
+/** Matches subscriberOptIn on the server, in short form for the table. */
+const optInText = (s: { source: string; optedInAt: string | null }) =>
+  s.optedInAt ? 'Ticked the box' : s.source === 'christmas-rsvp' ? 'Not opted in' : 'Signed up';
 
 /** Everyone who signed up for Guild news on the public site. */
 export default function EmailListPanel() {
@@ -25,8 +30,10 @@ export default function EmailListPanel() {
         <div>
           <h2 className="text-h2 font-serif">Email list</h2>
           <p className="text-ash mt-2 max-w-[60ch] text-[0.95rem]">
-            People who signed up for Guild news from the popup, the footer, or the contact page.
-            Download the list to send a newsletter from Gmail, Mailchimp, or similar.
+            People who signed up for Guild news from the popup, the footer, the contact page, or an
+            RSVP. Download the list to send a newsletter from Gmail, Mailchimp, or similar.{' '}
+            <strong>Not opted in</strong> means a Christmas RSVP added them before the RSVP form had
+            a news box; check with the Executive Director before emailing them.
           </p>
         </div>
         {list.length > 0 && (
@@ -65,11 +72,14 @@ export default function EmailListPanel() {
               {list.map((s) => (
                 <li
                   key={s.id}
-                  className="border-mortar grid gap-1 border-b py-3 sm:grid-cols-[1.4fr_1fr_8rem_7rem] sm:gap-4"
+                  className="border-mortar grid gap-1 border-b py-3 sm:grid-cols-[1.4fr_1fr_8rem_8rem_7rem] sm:gap-4"
                 >
                   <span className="font-semibold break-all">{s.email}</span>
                   <span>{s.name || <span className="text-ash">No name</span>}</span>
                   <span className="text-ash">{SOURCE_LABEL[s.source] ?? s.source}</span>
+                  <span className={s.optedInAt || s.source !== 'christmas-rsvp' ? 'text-ash' : 'text-brick font-semibold'}>
+                    {optInText(s)}
+                  </span>
                   <span className="text-ash">
                     {new Date(s.createdAt).toLocaleDateString('en-US', {
                       month: 'short',

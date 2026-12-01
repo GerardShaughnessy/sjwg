@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { call } from '@/lib/api';
+import { call, rsvp } from '@/lib/api';
 import { Badge, Card } from '../layout';
-import { ErrorStrip, Loading } from '../ui';
+import { btnSecondary, ErrorStrip, Loading } from '../ui';
 
 interface Rsvp {
   name: string;
@@ -10,6 +10,8 @@ interface Rsvp {
   attending: 'yes' | 'no';
   adults: number;
   children: number;
+  /** Null for RSVPs sent before the opt-in box (added to the list by notice). */
+  newsOptIn: boolean | null;
   at: string;
 }
 interface RsvpList {
@@ -34,39 +36,7 @@ const phoneText = (p: string) => {
   return d.length === 10 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : p;
 };
 
-/** A spreadsheet cell: quoted, and a leading = + - @ neutralised so a spreadsheet never runs it. */
-const cell = (v: string | number) => {
-  const s = String(v);
-  return `"${(/^\s*[=+\-@]|^[\t\r]/.test(s) ? `'${s}` : s).replace(/"/g, '""')}"`;
-};
-
-function downloadCsv(list: RsvpList) {
-  const head = ['Name', 'Coming', 'Adults', 'Children', 'Email', 'Phone', 'RSVP date'];
-  const lines = list.rsvps.map((r) =>
-    [
-      r.name,
-      r.attending === 'yes' ? 'Yes' : 'No',
-      r.adults,
-      r.children,
-      r.email,
-      phoneText(r.phone),
-      day(r.at),
-    ]
-      .map(cell)
-      .join(','),
-  );
-  const blob = new Blob(['\uFEFF' + [head.map(cell).join(','), ...lines].join('\r\n')], {
-    type: 'text/csv;charset=utf-8',
-  });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = 'christmas-party-rsvps.csv';
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
+const newsText = (v: boolean | null) => (v === true ? 'Yes' : v === false ? 'No' : 'Not asked');
 
 /** The Christmas party RSVP list for officers, with totals and a spreadsheet download. */
 export default function RsvpListPanel() {
@@ -142,13 +112,9 @@ export default function RsvpListPanel() {
               Refresh
             </button>
             {list.rsvps.length ? (
-              <button
-                type="button"
-                onClick={() => downloadCsv(list)}
-                className="border-charcoal hover:bg-charcoal hover:text-stone border-2 px-3.5 py-1.5 font-semibold"
-              >
-                Download spreadsheet
-              </button>
+              <a href={rsvp.csvUrl} download className={btnSecondary}>
+                Download CSV
+              </a>
             ) : null}
           </div>
         }
@@ -176,6 +142,9 @@ export default function RsvpListPanel() {
                     Phone
                   </th>
                   <th scope="col" className="pb-2 font-semibold">
+                    News
+                  </th>
+                  <th scope="col" className="pb-2 font-semibold">
                     RSVP'd
                   </th>
                 </tr>
@@ -200,6 +169,7 @@ export default function RsvpListPanel() {
                     <td className="py-2.5 pr-3 whitespace-nowrap">
                       {r.phone ? phoneText(r.phone) : 'Not given'}
                     </td>
+                    <td className="py-2.5 pr-3 whitespace-nowrap">{newsText(r.newsOptIn)}</td>
                     <td className="text-ash py-2.5 whitespace-nowrap">{day(r.at)}</td>
                   </tr>
                 ))}
@@ -208,7 +178,9 @@ export default function RsvpListPanel() {
           </div>
         )}
         <p className="text-ash mt-4 text-[0.85rem]">
-          If someone answers twice with the same email, only their latest answer counts.
+          If someone answers twice with the same email, only their latest answer counts. News is
+          their answer to &ldquo;Send me occasional Guild news&rdquo;; Not asked means they RSVP&rsquo;d
+          before that box existed and were added to the email list by notice.
         </p>
       </Card>
     </div>

@@ -239,8 +239,9 @@ export interface RsvpStatus {
 }
 export const rsvp = {
   status: () => call<RsvpStatus>('/api/rsvp/christmas'),
-  submit: (payload: Record<string, string | number>) =>
+  submit: (payload: Record<string, string | number | boolean>) =>
     call<RsvpStatus>('/api/rsvp/christmas', json('POST', payload)),
+  csvUrl: '/api/rsvp/export.csv',
 };
 
 /* --------------------------------------------------------------------- me */
@@ -767,6 +768,7 @@ export type SubscriberView = {
   email: string;
   name: string | null;
   source: string;
+  optedInAt: string | null;
   createdAt: string;
 };
 

@@ -3,6 +3,7 @@ import { db } from '@/server/db/client';
 import { formSubmissions } from '@/server/db/schema';
 import type { AppSession } from '@/server/auth/session';
 import { RSVP_MAX_PARTY } from '@/server/schemas';
+import { toCsv } from '@/lib/csv';
 
 /** The 2026 Christmas party. Temporary: delete with /christmas after the party. */
 export const CHRISTMAS = {
@@ -39,6 +40,12 @@ export interface RsvpRow {
   attending: 'yes' | 'no';
   adults: number;
   children: number;
+  /**
+   * Their answer to "Send me occasional Guild news". Null for RSVPs sent
+   * before the box existed (2026-11-30): those were added to the email list
+   * by notice only, without a box.
+   */
+  newsOptIn: boolean | null;
   at: Date;
 }
 
@@ -61,10 +68,35 @@ export async function christmasRsvps(): Promise<RsvpRow[]> {
       attending: p.attending === 'yes' ? 'yes' : 'no',
       adults: Number(p.adults ?? 0),
       children: Number(p.children ?? 0),
+      newsOptIn: typeof p.newsOptIn === 'boolean' ? p.newsOptIn : null,
       at: r.createdAt,
     });
   }
   return [...byEmail.values()];
+}
+
+/** The news opt-in, in words for the officers' table and export. */
+export function rsvpNewsOptIn(v: boolean | null): string {
+  if (v === true) return 'Yes';
+  if (v === false) return 'No';
+  return 'Not asked (added to the list by notice)';
+}
+
+/** The RSVP list as a spreadsheet. Formula-safe (toCsv). */
+export function rsvpsCsv(rows: RsvpRow[]): string {
+  return toCsv(
+    rows.map((r) => ({
+      name: r.name,
+      email: r.email,
+      phone: r.phone,
+      answer: r.attending === 'yes' ? 'Yes' : 'No',
+      party_size: r.attending === 'yes' ? r.adults + r.children : 0,
+      adults: r.adults,
+      children: r.children,
+      rsvp_date: r.at.toISOString().slice(0, 10),
+      news_opt_in: rsvpNewsOptIn(r.newsOptIn),
+    })),
+  );
 }
 
 export function headCount(rows: RsvpRow[], exceptEmail?: string): number {
