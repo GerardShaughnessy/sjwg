@@ -3,6 +3,7 @@ import { db } from '../client';
 import { appUsers, members } from '../schema';
 import { HttpError } from '../../http';
 import { isOfficer } from '@/lib/officer';
+import type { HelpContact } from '@/config/help-guide';
 import { dropsAdmin, LAST_ADMIN_MESSAGE, userPatchSet, type UserPatch } from '../../permissions';
 
 export interface UserView {
@@ -68,6 +69,31 @@ export const listUsers = () => selectUsers();
  */
 export async function listOfficers() {
   return (await selectUsers(eq(appUsers.role, 'admin'))).filter(isOfficer);
+}
+
+/**
+ * Names and titles for the Help page's "Who to ask" list: every enabled
+ * officer and Admin. No emails or phones, since every signed-in user sees it.
+ */
+export async function listHelpContacts(): Promise<HelpContact[]> {
+  const rows = await db()
+    .select({
+      name: appUsers.name,
+      email: appUsers.email,
+      title: appUsers.title,
+      siteAdmin: appUsers.siteAdmin,
+      vendorService: appUsers.vendorService,
+    })
+    .from(appUsers)
+    .where(and(eq(appUsers.role, 'admin'), eq(appUsers.disabled, false)))
+    .orderBy(asc(appUsers.name));
+  return rows.map((r) => ({
+    // Fall back to the part before @ so an unnamed account never shows a full address.
+    name: r.name || r.email.split('@')[0]!,
+    title: r.title,
+    siteAdmin: r.siteAdmin,
+    service: r.vendorService,
+  }));
 }
 
 /** One director on the Board page. Officers and directors can read it. */

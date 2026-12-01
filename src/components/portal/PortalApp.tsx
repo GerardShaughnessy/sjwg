@@ -21,6 +21,8 @@ import TradesmenPage from './pages/Tradesmen';
 import OfficersPage from './pages/Officers';
 import BoardPage from './pages/Board';
 import VendorsPage from './pages/Vendors';
+import HelpPage from './pages/Help';
+import type { HelpContact } from '@/config/help-guide';
 import { SessionContext } from './session-context';
 import { AgreementBanner } from './agreements';
 import { roleLabelFor } from '@/server/auth/session';
@@ -29,6 +31,8 @@ interface Props {
   session: Session;
   events: GuildEvent[];
   areas: string[];
+  /** Officer and Admin names and titles for the Help page's "Who to ask". */
+  helpContacts?: HelpContact[];
 }
 
 /**
@@ -70,7 +74,7 @@ const PAGE_PARAMS: Record<string, string[]> = {
  * runs on demand and only reaches here with a verified session, so there is
  * no client-side gate. Officers get the officer pages.
  */
-export default function PortalApp({ session, events, areas }: Props) {
+export default function PortalApp({ session, events, areas, helpContacts = [] }: Props) {
   const isAdmin = session.role === 'admin';
   const [tab, setTab] = useState('');
   const [sub, setSub] = useState<string | undefined>();
@@ -131,6 +135,15 @@ export default function PortalApp({ session, events, areas }: Props) {
     content: <BoardPage session={session} />,
   };
 
+  /** Help is last in every role's nav. It shows the sections for this person's role. */
+  const helpItem: NavItem = {
+    id: 'help',
+    label: 'Help',
+    title: 'Help',
+    lede: 'How the Guild runs, in plain words. Steps for the things you do in the portal.',
+    content: <HelpPage session={session} contacts={helpContacts} />,
+  };
+
   const memberItems: NavItem[] = [
     {
       id: 'home',
@@ -182,6 +195,7 @@ export default function PortalApp({ session, events, areas }: Props) {
     },
     // A director who is not an officer keeps the tradesman pages, plus the board.
     ...(session.director ? [boardItem] : []),
+    helpItem,
   ];
 
   const adminItems: NavItem[] = [
@@ -318,6 +332,7 @@ export default function PortalApp({ session, events, areas }: Props) {
         />
       ),
     },
+    helpItem,
   ];
 
   const items = isAdmin ? adminItems : memberItems;

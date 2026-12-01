@@ -10,6 +10,7 @@ import SkipLink from '@/components/site/SkipLink.astro';
 import PortalApp from '@/components/portal/PortalApp';
 import { getAreas } from '@/lib/trades';
 import { portalNameFor } from '@/server/auth/session';
+import { listHelpContacts } from '@/server/db/queries/users';
 
 export const prerender = false;
 
@@ -21,6 +22,11 @@ if (!session) return Astro.redirect('/login?next=/portal', 302);
 const members = (await getCollection('members')).map((m) => m.data);
 const events = (await getCollection('events')).map((e) => e.data);
 const areas = getAreas(members);
+// Names and titles for Help's "Who to ask". The page still works without them.
+const helpContacts = await listHelpContacts().catch((err) => {
+  console.error('[portal] could not load help contacts', err);
+  return [];
+});
 ---
 
 <!--
@@ -41,7 +47,13 @@ const areas = getAreas(members);
   </head>
   <body class="bg-stone min-h-svh">
     <SkipLink />
-    <PortalApp client:load session={session} events={events} areas={areas}>
+    <PortalApp
+      client:load
+      session={session}
+      events={events}
+      areas={areas}
+      helpContacts={helpContacts}
+    >
       <div slot="fallback" aria-busy="true" class="p-6">
         <p class="font-sans text-ash">Loading the portal.</p>
         <noscript>
