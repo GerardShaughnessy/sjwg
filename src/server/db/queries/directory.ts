@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, gte, ne, sql } from 'drizzle-orm';
+import { and, asc, eq, gte, ne, sql } from 'drizzle-orm';
 import { db } from '../client';
 import { appUsers, directoryMessages, documents, members } from '../schema';
 import { directoryContactFor, toContactDisplay } from '@/lib/contact';
@@ -11,11 +11,12 @@ import {
   type Reservation,
 } from '../../directory-message';
 import { guildToday, insuredMemberIds, isInsured } from '@/lib/insurance';
+import { pledgeSignedSql, publicListingWhere } from './roster';
 
 export type DirectoryContact = { phone: string; email: string };
 
 /**
- * Phone and email for public tradesmen, limited to what each chose to show
+ * Phone and email for listed tradesmen (public, with a signed pledge), limited to what each chose to show
  * (phone, email, both, or neither): the public value when set, else the
  * private one on file. Read at request time for visitors with a valid
  * directory cookie only.
@@ -31,7 +32,7 @@ export async function listDirectoryContacts(): Promise<Record<string, DirectoryC
       contactDisplay: members.contactDisplay,
     })
     .from(members)
-    .where(and(eq(members.public, true), ne(members.contactDisplay, 'none')));
+    .where(and(publicListingWhere(), ne(members.contactDisplay, 'none')));
   const out: Record<string, DirectoryContact> = {};
   for (const r of rows) {
     const { phone, email } = directoryContactFor(toContactDisplay(r.contactDisplay), r);
@@ -41,7 +42,7 @@ export async function listDirectoryContacts(): Promise<Record<string, DirectoryC
 }
 
 /**
- * Ids of public tradesmen with approved, unexpired proof of general liability
+ * Ids of listed tradesmen (public, with a signed pledge) with approved, unexpired proof of general liability
  * insurance. Only the yes or no leaves the server: never the document, its
  * dates, or its file.
  */
@@ -62,7 +63,7 @@ export async function listInsuredMemberIds(now = new Date()): Promise<string[]> 
         eq(documents.kind, 'insurance'),
         eq(documents.status, 'verified'),
         gte(documents.expiresOn, today),
-        eq(members.public, true),
+        publicListingWhere(),
       ),
     );
   return insuredMemberIds(rows, today);
@@ -95,22 +96,29 @@ export async function findMessageRecipient(memberId: string): Promise<RecipientR
       id: members.id,
       name: members.name,
       public: members.public,
+      pledged: pledgeSignedSql(members.id).mapWith(Boolean),
       privateEmail: members.privateEmail,
     })
     .from(members)
     .where(eq(members.id, memberId))
     .limit(1);
   if (!m) return null;
+  const { pledged, ...row } = m;
   const logins = await db()
     .select({ email: appUsers.email, disabled: appUsers.disabled })
     .from(appUsers)
     .where(eq(appUsers.memberId, memberId))
     .orderBy(asc(appUsers.disabled), asc(appUsers.createdAt));
-  return { ...m, loginEmails: logins.filter((l) => !l.disabled).map((l) => l.email) };
+  // Only a listed tradesman (public, with a signed pledge) can be messaged.
+  return {
+    ...row,
+    public: row.public && pledged,
+    loginEmails: logins.filter((l) => !l.disabled).map((l) => l.email),
+  };
 }
 
 /**
- * Ids of public tradesmen who can receive a message through the site: those
+ * Ids of listed tradesmen (public, with a signed pledge) who can receive a message through the site: those
  * with a linked, enabled login or a private email on file. A yes or no only.
  */
 export async function listMessageableMemberIds(): Promise<string[]> {
@@ -125,7 +133,7 @@ export async function listMessageableMemberIds(): Promise<string[]> {
     })
     .from(members)
     .leftJoin(appUsers, eq(appUsers.memberId, members.id))
-    .where(eq(members.public, true));
+    .where(publicListingWhere());
   const byId = new Map<string, RecipientRow>();
   for (const r of rows) {
     const cur = byId.get(r.id) ?? {

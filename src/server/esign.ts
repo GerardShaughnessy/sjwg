@@ -29,6 +29,7 @@ import {
 } from './esign-core';
 import { buildSignedPdf } from './esign-pdf';
 import type { SignInput } from './esign-schemas';
+import { PLEDGE_DOC_KINDS } from './agreement-rules';
 
 /**
  * E-signature by emailed link. The document HTML is frozen and hashed when
@@ -525,8 +526,31 @@ export async function completeSignature(
   };
   const mail = await copyFor(signed.signerEmail, 'signer');
   await copyFor(GUILD_COPY_EMAIL, 'guild');
+  await rebuildIfListingChanged(signed);
 
   return { row: final, pdfStored: Boolean(final.signedPdfKey), emailed: mail.status === 'sent' };
+}
+
+/**
+ * A public entry appears on the site only once its pledge is signed (see
+ * publicListingWhere). The live roster on /request#tradesmen reads the
+ * database, so it shows the listing at once; the prerendered pages that read
+ * the members collection catch up through the build hook. Never throws.
+ */
+async function rebuildIfListingChanged(row: { memberId: string | null; docKind: string }) {
+  if (!row.memberId || !(PLEDGE_DOC_KINDS as readonly string[]).includes(row.docKind)) return;
+  try {
+    const [m] = await db()
+      .select({ name: members.name, public: members.public })
+      .from(members)
+      .where(eq(members.id, row.memberId))
+      .limit(1);
+    if (!m?.public) return;
+    const { requestRebuild } = await import('./build-hook');
+    await requestRebuild(`pledge signed: ${m.name}`);
+  } catch (err) {
+    console.error('[esign] rebuild after pledge failed', err);
+  }
 }
 
 export function pdfFilename(row: Pick<SignRow, 'title' | 'signerName'>): string {

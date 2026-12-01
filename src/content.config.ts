@@ -66,24 +66,11 @@ const members = defineCollection({
   loader: async () =>
     fromDbOrSeed<MemberRow>(
       'members',
+      // Public AND a signed Ethical Pledge (any version): the same rule as the
+      // live roster on /request#tradesmen. A signature triggers a rebuild.
       async () => {
-        const { db, schema, eq, asc } = await dbModule();
-        const rows = await db
-          .select()
-          .from(schema.members)
-          .where(eq(schema.members.public, true))
-          .orderBy(asc(schema.members.trade), asc(schema.members.name));
-        return rows.map((m) => ({
-          id: m.id,
-          name: m.name,
-          trade: m.trade,
-          areas: m.areas,
-          yearsInTrade: m.yearsInTrade,
-          bio: m.bio,
-          featured: m.featured,
-          photo: m.photoKey ? `/api/files/members/${m.photoKey.replace(/^members\//, '')}` : null,
-          sample: Boolean(m.legacyId),
-        }));
+        const { listRosterMembers } = await import('./server/db/queries/roster');
+        return listRosterMembers();
       },
       () =>
         readSeed<Omit<MemberRow, 'sample'>[]>('members.json').map((m) => ({ ...m, sample: true })),
