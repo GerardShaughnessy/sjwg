@@ -1,6 +1,11 @@
 import { z } from 'astro/zod';
 import { isEmail } from '@/lib/validate';
 import { AFFIRMATION_IDS } from '@/config/directory-terms';
+import {
+  CONTACT_DISPLAYS,
+  contactDisplayFromShowContact,
+  type ContactDisplay,
+} from '@/lib/contact';
 import { memberAdminSchema, profileSchema, publicContactFields } from './schemas';
 
 /* Directory gate and contact opt-in. Kept out of schemas.ts on purpose. */
@@ -72,18 +77,34 @@ export const affirmSchema = z
 
 export type AffirmInput = z.output<typeof affirmSchema>;
 
-/** A tradesman saving his own entry. Availability is no longer edited. */
+/**
+ * A tradesman saving his own entry. Availability is no longer edited.
+ * `contactDisplay` is what his public listing shows; `showContact` is the old
+ * yes or no, still accepted from older pages (yes means both).
+ */
 export const profileUpdateSchema = profileSchema.omit({ availability: true }).extend({
   ...publicContactFields,
+  contactDisplay: z.enum(CONTACT_DISPLAYS, { message: 'Pick what to show.' }).optional(),
   showContact: z.boolean().optional(),
 });
 
+/** The contact choice a profile save asks for, or undefined to leave it alone. */
+export function requestedContactDisplay(input: {
+  contactDisplay?: ContactDisplay;
+  showContact?: boolean;
+}): ContactDisplay | undefined {
+  if (input.contactDisplay) return input.contactDisplay;
+  if (input.showContact !== undefined) return contactDisplayFromShowContact(input.showContact);
+  return undefined;
+}
+
 /**
- * An officer saving any entry. Only the tradesman himself can turn on showing
- * his phone and email (his consent), so an officer's save never changes it.
+ * An officer saving any entry. Only the tradesman himself can choose to show
+ * his phone or email (his consent), so an officer's save never changes it.
  */
 export const memberUpdateSchema = memberAdminSchema.omit({ availability: true }).extend({
   showContact: z.unknown().transform((): boolean | undefined => undefined),
+  contactDisplay: z.unknown().transform((): ContactDisplay | undefined => undefined),
 });
 export type MemberUpdate = z.output<typeof memberUpdateSchema>;
 

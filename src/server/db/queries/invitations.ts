@@ -269,6 +269,7 @@ export async function complete(
       publicPhone: '',
       publicEmail: '',
       showContact: undefined,
+      contactDisplay: undefined,
     });
     memberId = entry.id;
   }

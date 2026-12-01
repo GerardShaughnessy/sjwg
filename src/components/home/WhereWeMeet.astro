@@ -1,7 +1,14 @@
 ---
 import Section from '@/components/ui/Section.astro';
 import Picture from '@/components/ui/Picture.astro';
-import { PARISH_NAME, PARISH_CITY, PARISH_STREET, PARISH_ZIP } from '@/config/site';
+import {
+  GATHERINGS,
+  PARISH_NAME,
+  PARISH_CITY,
+  PARISH_STREET,
+  PARISH_ZIP,
+  formatClock,
+} from '@/config/site';
 
 const mapsHref =
   'https://www.google.com/maps/search/?api=1&query=' +
@@ -42,8 +49,10 @@ const mapsHref =
         </p>
       </address>
       <p class="mt-6 max-w-[52ch] leading-relaxed">
-        The Guild meets the first Thursday of every month at 7:00 PM, and keeps a holy hour the
-        third Thursday at 7:00 PM, unless the events page says otherwise.
+        The Guild meets the {GATHERINGS.meeting.day} of every month at{' '}
+        {formatClock(GATHERINGS.meeting.startTime)}, and keeps a holy hour the{' '}
+        {GATHERINGS.holyHour.day} at {formatClock(GATHERINGS.holyHour.startTime)}, in the church
+        hall, unless the events page says otherwise.
       </p>
       <p class="mt-6">
         <a

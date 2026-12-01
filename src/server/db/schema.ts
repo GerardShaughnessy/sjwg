@@ -14,6 +14,7 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
+import type { ContactDisplay } from '../../lib/contact';
 
 /* ------------------------------------------------------------------ enums */
 export const userRole = pgEnum('user_role', ['admin', 'member']);
@@ -83,12 +84,21 @@ export const members = pgTable(
     photoKey: text('photo_key'),
     privatePhone: text('private_phone'),
     privateEmail: text('private_email'),
-    /** Shown in the directory instead of the private email when set (and show_contact is on). */
+    /** Shown in the directory instead of the private email when set (and contact_display includes email). */
     publicEmail: text('public_email').notNull().default(''),
-    /** Shown in the directory instead of the private phone when set (and show_contact is on). */
+    /** Shown in the directory instead of the private phone when set (and contact_display includes phone). */
     publicPhone: text('public_phone').notNull().default(''),
-    /** The tradesman agreed to show his phone and email to visitors who affirm the directory terms. */
+    /**
+     * Legacy yes or no for showing contact. Kept in sync with contact_display
+     * (true unless 'none') so older readers keep working.
+     */
     showContact: boolean('show_contact').notNull().default(false),
+    /**
+     * What the tradesman chose to show on his public listing, to visitors who
+     * affirm the directory terms: 'phone', 'email', 'both', or 'none'
+     * (contact through the Guild). Only he can change it. See src/lib/contact.ts.
+     */
+    contactDisplay: text('contact_display').$type<ContactDisplay>().notNull().default('none'),
     sortOrder: integer('sort_order').notNull().default(0),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -97,6 +107,10 @@ export const members = pgTable(
     uniqueIndex('members_slug_idx').on(t.slug),
     uniqueIndex('members_legacy_id_idx').on(t.legacyId),
     index('members_public_idx').on(t.public, t.featured),
+    check(
+      'members_contact_display_check',
+      sql`${t.contactDisplay} in ('phone', 'email', 'both', 'none')`,
+    ),
   ],
 );
 

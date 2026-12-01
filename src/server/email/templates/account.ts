@@ -49,7 +49,7 @@ export function formNotification(kind: string, fields: Record<string, string>): 
     {
       contact: 'Contact form',
       partner: 'Partnership inquiry',
-      membership: 'Membership interest',
+      membership: 'Get Involved question',
       interest: 'Pop-up sign-up',
       rsvp: 'Christmas party RSVP',
     }[kind] ?? kind;

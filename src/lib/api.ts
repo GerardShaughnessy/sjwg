@@ -5,6 +5,7 @@
  */
 import type { FormKind, GuildEvent, Member, RequestAnswers, RequestStatus, Urgency } from './types';
 import { emit } from './storage';
+import type { ContactDisplay } from './contact';
 export { subscribe, getVersion } from './storage';
 
 export class ApiError extends Error {
@@ -263,6 +264,8 @@ export const me = {
       public: boolean;
       publicEmail: string;
       publicPhone: string;
+      /** What the public listing shows: phone, email, both, or none. */
+      contactDisplay?: ContactDisplay;
     },
   ) => mutate<{ member: Member; rebuild: Rebuild }>('/api/me/profile', json('PUT', patch)),
 };

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { formSchemas, issuesToFields, requestAnswersSchema, sponsorSchema } from './schemas';
+import { INVOLVEMENT_TOPIC_LABELS } from '@/config/contact-routing';
 
 const good = {
   trade: 'Plumbing',
@@ -77,23 +78,59 @@ describe('formSchemas', () => {
     ).toBe(false);
   });
   it('membership needs a phone or an email', () => {
-    expect(formSchemas.membership.safeParse({ name: 'A', trade: 'Plumbing' }).success).toBe(false);
+    const topic = 'Something else';
+    expect(formSchemas.membership.safeParse({ topic, name: 'A', trade: 'Plumbing' }).success).toBe(
+      false,
+    );
     expect(
-      formSchemas.membership.safeParse({ name: 'A', trade: 'Plumbing', phone: '3145550147' })
+      formSchemas.membership.safeParse({ topic, name: 'A', trade: 'Plumbing', phone: '3145550147' })
         .success,
     ).toBe(true);
   });
 });
 
-describe('membership form', () => {
-  it('keeps the "which describes you" answer', () => {
+describe('membership form (Ask about Listing/Getting Involved)', () => {
+  const base = { name: 'Pat', trade: 'Plumbing', email: 'pat@example.com' };
+  it('accepts every topic in the dropdown', () => {
+    for (const topic of INVOLVEMENT_TOPIC_LABELS) {
+      const r = formSchemas.membership.safeParse({ ...base, topic });
+      expect(r.success, topic).toBe(true);
+      if (r.success) expect(r.data.topic).toBe(topic);
+    }
+  });
+  it('includes the topics the Guild asked for', () => {
+    expect(INVOLVEMENT_TOPIC_LABELS).toEqual(
+      expect.arrayContaining([
+        'Listing my business in the directory',
+        'Volunteering at Guild events',
+        'Holy Hours and meetings',
+        'Mentoring or learning a trade',
+        'Partnering (parish, school, or organization)',
+        'Donating or sponsoring',
+        'Something else',
+      ]),
+    );
+  });
+  it('needs a topic, and only a known one', () => {
+    const missing = formSchemas.membership.safeParse(base);
+    expect(missing.success).toBe(false);
+    if (!missing.success) expect(issuesToFields(missing.error.issues).fields.topic).toBeTruthy();
+    expect(formSchemas.membership.safeParse({ ...base, topic: 'Bogus' }).success).toBe(false);
+    expect(formSchemas.membership.safeParse({ ...base, topic: '' }).success).toBe(false);
+  });
+  it('drops the old status field and the form token never reaches the payload', () => {
     const v = formSchemas.membership.parse({
-      name: 'Pat',
-      trade: 'Plumbing',
-      email: 'pat@example.com',
-      status: 'Retired from the trades',
-    });
-    expect(v.status).toBe('Retired from the trades');
+      ...base,
+      topic: 'Holy Hours and meetings',
+      status: 'old answer',
+      formToken: 'abc',
+    }) as Record<string, unknown>;
+    expect(v.status).toBeUndefined();
+    expect(v.formToken).toBeUndefined();
+  });
+  it('puts the topic first, so the officer email leads with it', () => {
+    const v = formSchemas.membership.parse({ ...base, topic: 'Donating or sponsoring' });
+    expect(Object.keys(v)[0]).toBe('topic');
   });
 });
 

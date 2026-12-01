@@ -26,6 +26,27 @@ export const CONTACT_TOPIC_LABELS = CONTACT_TOPICS.map((t) => t.label) as [
   ...ContactTopic[],
 ];
 
+/**
+ * The Get Involved form's "What is your question about?" dropdown. The page
+ * builds its options from this list and the server accepts nothing else.
+ */
+export const INVOLVEMENT_TOPICS = [
+  { label: 'Listing my business in the directory', to: [INBOX.greg] },
+  { label: 'Volunteering at Guild events', to: [INBOX.greg] },
+  { label: 'Charity work when the Guild asks', to: [INBOX.greg] },
+  { label: 'Holy Hours and meetings', to: [INBOX.greg] },
+  { label: 'Mentoring or learning a trade', to: [INBOX.greg] },
+  { label: 'Partnering (parish, school, or organization)', to: [INBOX.greg] },
+  { label: 'Donating or sponsoring', to: [INBOX.michael, INBOX.greg, INBOX.secretary] },
+  { label: 'Something else', to: [INBOX.greg] },
+] as const;
+
+export type InvolvementTopic = (typeof INVOLVEMENT_TOPICS)[number]['label'];
+export const INVOLVEMENT_TOPIC_LABELS = INVOLVEMENT_TOPICS.map((t) => t.label) as [
+  InvolvementTopic,
+  ...InvolvementTopic[],
+];
+
 /** Other website messages, by form kind. */
 const BY_KIND: Record<string, readonly string[]> = {
   partner: [INBOX.greg],
@@ -42,6 +63,8 @@ export function recipientsFor(kind: string, topic?: string): string[] {
   const people =
     kind === 'contact'
       ? (CONTACT_TOPICS.find((t) => t.label === topic)?.to ?? [])
-      : (BY_KIND[kind] ?? []);
+      : kind === 'membership'
+        ? (INVOLVEMENT_TOPICS.find((t) => t.label === topic)?.to ?? BY_KIND.membership)
+        : (BY_KIND[kind] ?? []);
   return [...new Set<string>([...people, INBOX.hello])];
 }

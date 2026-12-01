@@ -2,7 +2,7 @@ import { z } from 'astro/zod';
 import { hasPhoneOrEmail, isEmail, isPhone, isZip } from '@/lib/validate';
 import { titleCase } from '@/lib/text';
 import { HttpError } from './http';
-import { CONTACT_TOPIC_LABELS } from '@/config/contact-routing';
+import { CONTACT_TOPIC_LABELS, INVOLVEMENT_TOPIC_LABELS } from '@/config/contact-routing';
 
 /**
  * Request bodies, validated the same way the browser validates them so the two
@@ -119,12 +119,13 @@ export const formSchemas = {
     message: trimmed(4000).min(1, 'A sentence or two is enough.'),
     website: honeypot,
   }),
+  /** The Get Involved form: "Ask about Listing/Getting Involved". */
   membership: z
     .object({
+      topic: z.enum(INVOLVEMENT_TOPIC_LABELS, { message: 'Pick what your question is about.' }),
       name: trimmed(120).min(1, 'Tell us your name.'),
       trade: trimmed(120).min(1, 'What trade are you in?'),
       business: optionalText,
-      status: optionalText,
       phone: phoneField,
       email: trimmed(200)
         .default('')

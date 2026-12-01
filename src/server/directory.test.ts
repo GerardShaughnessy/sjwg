@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { affirmSchema, chicagoToday, isNearToday, mayGoPublic } from './directory';
+import {
+  affirmSchema,
+  chicagoToday,
+  isNearToday,
+  mayGoPublic,
+  memberUpdateSchema,
+  profileUpdateSchema,
+  requestedContactDisplay,
+} from './directory';
 import { AFFIRMATION_IDS, DIRECTORY_TERMS_VERSION } from '@/config/directory-terms';
 
 const allTrue = Object.fromEntries(AFFIRMATION_IDS.map((id) => [id, true]));
@@ -85,5 +93,30 @@ describe('mayGoPublic (H1: a tradesman cannot publish without the pledge)', () =
   });
   it('does not hold back an officer', () => {
     expect(mayGoPublic({ ...base, isOfficer: true })).toBe(true);
+  });
+});
+
+describe('contact choice on a profile save', () => {
+  it('uses the new choice when sent', () => {
+    expect(requestedContactDisplay({ contactDisplay: 'phone' })).toBe('phone');
+    expect(requestedContactDisplay({ contactDisplay: 'email', showContact: true })).toBe('email');
+  });
+  it('maps the old yes or no from older pages', () => {
+    expect(requestedContactDisplay({ showContact: true })).toBe('both');
+    expect(requestedContactDisplay({ showContact: false })).toBe('none');
+  });
+  it('leaves it alone when neither is sent', () => {
+    expect(requestedContactDisplay({})).toBeUndefined();
+  });
+  it('only accepts the four choices', () => {
+    const shape = profileUpdateSchema.shape.contactDisplay;
+    for (const d of ['phone', 'email', 'both', 'none'])
+      expect(shape.safeParse(d).success).toBe(true);
+    expect(shape.safeParse('fax').success).toBe(false);
+  });
+  it("never lets an officer's save change it", () => {
+    const shape = memberUpdateSchema.shape;
+    expect(shape.contactDisplay.parse('both')).toBeUndefined();
+    expect(shape.showContact.parse(true)).toBeUndefined();
   });
 });

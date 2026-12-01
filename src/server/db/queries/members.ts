@@ -5,6 +5,7 @@ import { HttpError } from '../../http';
 import { isUniqueViolation } from '../../refs';
 import { slugify } from '@/lib/trades';
 import type { MemberUpdate } from '../../directory';
+import { showContactFor, toContactDisplay } from '@/lib/contact';
 
 /** `availability` is no longer used; older callers may still pass it and it is ignored. */
 type MemberInput = MemberUpdate & { availability?: string };
@@ -30,6 +31,7 @@ export function memberView(m: typeof members.$inferSelect, accountEmail: string 
     publicPhone: m.publicPhone,
     publicEmail: m.publicEmail,
     showContact: m.showContact,
+    contactDisplay: toContactDisplay(m.contactDisplay),
     sample: Boolean(m.legacyId),
     accountEmail,
   };
@@ -74,7 +76,13 @@ function toRow(input: MemberInput) {
     privateEmail: input.privateEmail || null,
     ...(input.publicPhone === undefined ? {} : { publicPhone: input.publicPhone }),
     ...(input.publicEmail === undefined ? {} : { publicEmail: input.publicEmail }),
-    ...(input.showContact === undefined ? {} : { showContact: input.showContact }),
+    // Officer saves pass undefined here: only the tradesman sets his contact choice.
+    ...(input.contactDisplay === undefined
+      ? {}
+      : {
+          contactDisplay: input.contactDisplay,
+          showContact: showContactFor(input.contactDisplay),
+        }),
   };
 }
 

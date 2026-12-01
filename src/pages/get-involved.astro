@@ -5,6 +5,14 @@ import Section from '@/components/ui/Section.astro';
 import Button from '@/components/ui/Button.astro';
 import Picture from '@/components/ui/Picture.astro';
 import InquiryForm from '@/components/forms/InquiryForm';
+import { GATHERINGS, MEETING_PLACE, formatClock } from '@/config/site';
+import { INVOLVEMENT_TOPIC_LABELS } from '@/config/contact-routing';
+
+const gatherings = [GATHERINGS.meeting, GATHERINGS.holyHour].map((g) => ({
+  title: g.title,
+  day: `${g.day.charAt(0).toUpperCase()}${g.day.slice(1)} of each month`,
+  time: formatClock(g.startTime),
+}));
 ---
 
 <BaseLayout
@@ -15,6 +23,42 @@ import InquiryForm from '@/components/forms/InquiryForm';
     title="Get Involved"
     lede="List your trade, mentor a young tradesman, or partner with the Guild."
   />
+
+  <Section tone="paper" pad="tight" labelledby="gather-title">
+    <h2 id="gather-title" class="text-h2">
+      When and Where We Gather
+    </h2>
+    <p class="mt-3 max-w-[60ch] leading-relaxed">
+      The easiest way to get to know the Guild is to come. Everyone is welcome, tradesmen and
+      tradeswomen, families, and friends. No sign-up needed.
+    </p>
+    <div class="mt-8 grid gap-8 border-t border-mortar pt-8 md:grid-cols-3">
+      {gatherings.map((g) => (
+        <div>
+          <h3 class="text-h3">{g.title}</h3>
+          <p class="mt-2 font-sans font-semibold text-brick">{g.day}</p>
+          <p class="font-serif text-[1.5rem] leading-tight">{g.time}</p>
+        </div>
+      ))}
+      <div>
+        <h3 class="text-h3">Where</h3>
+        <address class="mt-2 not-italic leading-relaxed">
+          <span class="block font-semibold">{MEETING_PLACE.name}</span>
+          <span class="block">{MEETING_PLACE.street}</span>
+          <span class="block">{MEETING_PLACE.area}</span>
+          <span class="block text-ash">In the {MEETING_PLACE.room}</span>
+        </address>
+      </div>
+    </div>
+    <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
+      <Button href="/events" variant="quiet">
+        See exact dates on the Events page
+      </Button>
+      <p class="font-sans text-[0.95rem] text-ash">
+        Dates sometimes move for holy days. The Events page always has the latest.
+      </p>
+    </div>
+  </Section>
 
   <Section tone="stone" labelledby="join-title">
     <div class="grid gap-10 lg:grid-cols-[1fr_1fr] lg:gap-16">
@@ -67,8 +111,8 @@ import InquiryForm from '@/components/forms/InquiryForm';
           <Picture slot="carpenter" sizes="(min-width: 64rem) 45vw, 100vw" aspect="3 / 2" />
         </div>
       </div>
-      <div class="border-t-4 border-brass bg-paper p-6 md:p-10">
-        <h3 class="text-h3">Ask About Listing</h3>
+      <div id="ask" class="scroll-mt-24 border-t-4 border-brass bg-paper p-6 md:p-10">
+        <h3 class="text-h3">Ask About Listing/Getting Involved</h3>
         <p class="mt-2 max-w-[48ch] font-sans text-[0.95rem] text-ash">
           A Guild officer replies within two business days.
         </p>
@@ -76,29 +120,23 @@ import InquiryForm from '@/components/forms/InquiryForm';
           <InquiryForm
             client:visible
             kind="membership"
-            submitLabel="Send"
+            submitLabel="Send my question"
             phoneOrEmail
             successTitle="Got it. Someone from the Guild will be in touch."
             fields={[
+              {
+                id: 'topic',
+                label: 'What is your question about?',
+                type: 'select',
+                required: true,
+                options: [...INVOLVEMENT_TOPIC_LABELS],
+              },
               { id: 'name', label: 'Your name', required: true, autoComplete: 'name' },
               {
                 id: 'trade',
                 label: 'Your trade or skills',
                 required: true,
                 hint: 'Or "none", or "discerning" if you are looking at the trades.',
-              },
-              {
-                id: 'status',
-                label: 'What interests you',
-                type: 'select',
-                optional: true,
-                options: [
-                  'I want to list my trade in the directory',
-                  'I am open to charity work when the Guild asks',
-                  'I want to mentor a young tradesman',
-                  'I am discerning the trades',
-                  'Something else',
-                ],
               },
               {
                 id: 'business',

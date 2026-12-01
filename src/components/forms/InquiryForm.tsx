@@ -63,7 +63,11 @@ export default function InquiryForm({
       const v = values[f.id] ?? '';
       if (f.required && !required(v))
         e[f.id] =
-          f.type === 'textarea' ? 'A sentence or two is enough.' : 'Needed so we can follow up.';
+          f.type === 'textarea'
+            ? 'A sentence or two is enough.'
+            : f.type === 'select'
+              ? 'Pick the closest one. "Something else" is fine.'
+              : 'Needed so we can follow up.';
       else if (f.type === 'email' && v.trim() && !isEmail(v))
         e[f.id] = 'That email is missing something, like the part after @.';
       else if (f.type === 'tel' && v.trim() && !isPhone(v)) e[f.id] = 'Ten digits with area code.';

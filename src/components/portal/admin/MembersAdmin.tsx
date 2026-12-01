@@ -6,7 +6,13 @@ import {
   type MemberInput as MemberInputBase,
 } from '@/lib/api';
 import ServiceHours from '../member/ServiceHours';
-import { directoryContact } from '@/lib/contact';
+import {
+  CONTACT_DISPLAY_LABELS,
+  contactDisplayFromShowContact,
+  directoryContactFor,
+  isContactDisplay,
+  type ContactDisplay,
+} from '@/lib/contact';
 import InvitationsPanel, { type InvitePrefill } from './InvitationsPanel';
 import { useResource } from '@/lib/hooks';
 import { byTradeThenName, COMMON_TRADES, OTHER_TRADE } from '@/lib/trades';
@@ -24,9 +30,17 @@ import {
   Status,
 } from '../ui';
 
-/** The API also returns and accepts the contact opt-in. */
-type MemberAdmin = MemberAdminBase & { showContact?: boolean };
-type MemberInput = MemberInputBase & { showContact: boolean };
+/**
+ * The API also returns the tradesman's contact choice. It is shown here but
+ * never sent: only the tradesman can change it (his consent).
+ */
+type MemberAdmin = MemberAdminBase & { showContact?: boolean; contactDisplay?: string | null };
+type MemberInput = MemberInputBase;
+
+const displayOf = (m: MemberAdmin): ContactDisplay =>
+  isContactDisplay(m.contactDisplay)
+    ? m.contactDisplay
+    : contactDisplayFromShowContact(Boolean(m.showContact));
 
 const toInput = (m: MemberAdmin): MemberInput => ({
   name: m.name,
@@ -41,7 +55,6 @@ const toInput = (m: MemberAdmin): MemberInput => ({
   privateEmail: m.privateEmail,
   publicPhone: m.publicPhone ?? '',
   publicEmail: m.publicEmail ?? '',
-  showContact: Boolean(m.showContact),
 });
 
 /**
@@ -64,7 +77,8 @@ export function MemberEditForm({
   const [status, setStatus] = useState(`Editing ${member.name}.`);
   const [formError, setFormError] = useState('');
   const [fields, setFields] = useState<Record<string, string>>({});
-  const dc = directoryContact(form);
+  const display = displayOf(member);
+  const dc = directoryContactFor(display, form);
   const shownContact = [
     dc.phone && `${dc.phone} (${form.publicPhone.trim() ? 'public' : 'private'} phone)`,
     dc.email && `${dc.email} (${form.publicEmail.trim() ? 'public' : 'private'} email)`,
@@ -259,10 +273,13 @@ export function MemberEditForm({
         Show on the home page strip
       </label>
       <p className="text-[0.95rem]">
-        <span className="font-semibold">Phone and email in the directory: </span>
-        {form.showContact ? 'Shown' : 'Not shown'}
-        {form.showContact && shownContact && (
+        <span className="font-semibold">Contact on the public listing: </span>
+        {CONTACT_DISPLAY_LABELS[display]}
+        {display !== 'none' && shownContact && (
           <span className="block">Visitors see {shownContact}.</span>
+        )}
+        {display !== 'none' && !shownContact && (
+          <span className="block">Nothing on file for that choice, so none is shown.</span>
         )}
         <span className="text-ash block text-[0.9rem]">
           Only the tradesman can change this, from My entry in their portal, because it needs their
@@ -280,7 +297,7 @@ export function MemberEditForm({
           <span className="font-semibold">Listed in the public directory.</span>
           <span className="text-ash block text-[0.9rem]">
             Only with their consent. Name, trade, areas, years, and the line above are shown. The
-            phone and email are shown only if they turn on that setting.
+            phone or email is shown only if they choose to show it.
           </span>
         </span>
       </label>

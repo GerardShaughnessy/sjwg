@@ -5,12 +5,13 @@
  */
 import Section from '@/components/ui/Section.astro';
 import Button from '@/components/ui/Button.astro';
+import { GATHERINGS, gatheringWhen } from '@/config/site';
 
 const steps = [
   {
     n: '1',
     title: 'Come and See',
-    text: 'A holy hour (third Thursday, 7:00 PM) or a Guild meeting (first Thursday, 7:00 PM) at Saint Mary of Victories. No commitment.',
+    text: `A holy hour (${gatheringWhen(GATHERINGS.holyHour)}) or a Guild meeting (${gatheringWhen(GATHERINGS.meeting)}) at Saint Mary of Victories. No commitment.`,
   },
   {
     n: '2',
@@ -45,8 +46,8 @@ const steps = [
   </ol>
   <div class="mt-10 flex flex-wrap items-center gap-4">
     <Button href="/events">See upcoming events</Button>
-    <Button href="/get-involved" variant="quiet">
-      Ask about listing
+    <Button href="/get-involved#ask" variant="quiet">
+      Ask about Listing/Getting Involved
     </Button>
   </div>
   <p class="mt-8 max-w-[64ch] border-t border-mortar pt-6 leading-relaxed text-ash">

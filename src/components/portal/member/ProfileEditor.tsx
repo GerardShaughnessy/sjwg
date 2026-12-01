@@ -2,14 +2,22 @@ import { useEffect, useState } from 'react';
 import type { Member } from '@/lib/types';
 import { me, members as membersApi } from '@/lib/api';
 import MemberCard from '@/components/members/MemberCard';
-import { directoryContact } from '@/lib/contact';
+import {
+  CONTACT_DISPLAYS,
+  CONTACT_DISPLAY_LABELS,
+  contactDisplayFromShowContact,
+  directoryContact,
+  directoryContactFor,
+  isContactDisplay,
+  type ContactDisplay,
+} from '@/lib/contact';
 import { isEmail, isPhone } from '@/lib/validate';
 import ServiceHours from './ServiceHours';
 import { btnPrimary, ErrorStrip, inputCls, Loading, msg, rebuildNote, Status } from '../ui';
 
 type Draft = Omit<Member, 'id' | 'photo' | 'featured'> & {
   public: boolean;
-  showContact: boolean;
+  contactDisplay: ContactDisplay;
   publicEmail: string;
   publicPhone: string;
 };
@@ -17,6 +25,7 @@ type Draft = Omit<Member, 'id' | 'photo' | 'featured'> & {
 type MeMember = Member & {
   public?: boolean;
   showContact?: boolean;
+  contactDisplay?: string | null;
   privatePhone?: string | null;
   privateEmail?: string | null;
   publicEmail?: string | null;
@@ -62,7 +71,9 @@ export default function ProfileEditor({ areas }: { areas: string[] }) {
             yearsInTrade: m.yearsInTrade,
             bio: m.bio,
             public: Boolean(m.public),
-            showContact: Boolean(m.showContact),
+            contactDisplay: isContactDisplay(m.contactDisplay)
+              ? m.contactDisplay
+              : contactDisplayFromShowContact(Boolean(m.showContact)),
             publicEmail: m.publicEmail ?? '',
             publicPhone: m.publicPhone ?? '',
           });
@@ -134,25 +145,34 @@ export default function ProfileEditor({ areas }: { areas: string[] }) {
     yearsInTrade: draft.yearsInTrade,
     bio: draft.bio,
   };
-  const { phone: myPhone, email: myEmail } = directoryContact({
+  const contactFields = {
     publicPhone: draft.publicPhone,
     publicEmail: draft.publicEmail,
     privatePhone: member.privatePhone,
     privateEmail: member.privateEmail,
-  });
+  };
+  // What would show for each choice, and what this choice shows.
+  const onFile = directoryContact(contactFields);
+  const shown = directoryContactFor(draft.contactDisplay, contactFields);
   const source = (pub: string) => (pub.trim() ? 'your public' : 'the private');
   const shownParts = [
-    myPhone && `${myPhone} (${source(draft.publicPhone)} phone)`,
-    myEmail && `${myEmail} (${source(draft.publicEmail)} email)`,
+    shown.phone && `${shown.phone} (${source(draft.publicPhone)} phone)`,
+    shown.email && `${shown.email} (${source(draft.publicEmail)} email)`,
   ].filter(Boolean);
-  const missing =
-    !myPhone && !myEmail ? 'phone or email' : !myPhone ? 'phone' : !myEmail ? 'email' : '';
-  const contactHint = [
-    shownParts.length > 0 && `Visitors would see ${shownParts.join(' and ')}.`,
-    missing && `No ${missing} is on file. Add a public one above.`,
-  ]
+  const wantsPhone = draft.contactDisplay === 'phone' || draft.contactDisplay === 'both';
+  const wantsEmail = draft.contactDisplay === 'email' || draft.contactDisplay === 'both';
+  const missing = [wantsPhone && !onFile.phone && 'phone', wantsEmail && !onFile.email && 'email']
     .filter(Boolean)
-    .join(' ');
+    .join(' or ');
+  const contactHint =
+    draft.contactDisplay === 'none'
+      ? 'Visitors see "Contact through the Guild", and the Guild passes their message on to you.'
+      : [
+          shownParts.length > 0 && `Visitors would see ${shownParts.join(' and ')}.`,
+          missing && `No ${missing} is on file, so none will show. Add a public one above.`,
+        ]
+          .filter(Boolean)
+          .join(' ');
 
   async function changePhoto(file: File | null) {
     if (!file || !member) return;
@@ -305,22 +325,36 @@ export default function ProfileEditor({ areas }: { areas: string[] }) {
               </span>
             </span>
           </label>
-          <label className="border-mortar flex items-start gap-3 border-l-4 px-4 py-3">
-            <input
-              type="checkbox"
-              className="accent-brick mt-1 h-5 w-5"
-              checked={draft.showContact}
-              onChange={(e) => setDraft({ ...draft, showContact: e.target.checked })}
-            />
-            <span>
-              <span className="font-semibold">
-                Show my phone and email in the directory to visitors who affirm the directory terms
-              </span>
-              <span className="text-ash block text-[0.9rem]">
-                {contactHint} Only shown while your entry is public.
-              </span>
-            </span>
-          </label>
+          <fieldset
+            className="border-mortar flex flex-col gap-2 border-l-4 px-4 py-3"
+            aria-describedby="contact-display-help"
+          >
+            <legend className="float-left mb-1 w-full font-semibold">
+              What visitors can see on your public listing
+            </legend>
+            <p className="text-ash text-[0.9rem]">
+              Shown only to visitors who affirm the directory terms, and only while your entry is
+              public.
+            </p>
+            <div className="mt-1 grid gap-2 sm:grid-cols-2">
+              {CONTACT_DISPLAYS.map((d) => (
+                <label key={d} className="flex items-start gap-2">
+                  <input
+                    type="radio"
+                    name="contact-display"
+                    value={d}
+                    className="accent-brick mt-1 h-5 w-5 shrink-0"
+                    checked={draft.contactDisplay === d}
+                    onChange={() => setDraft({ ...draft, contactDisplay: d })}
+                  />
+                  {CONTACT_DISPLAY_LABELS[d]}
+                </label>
+              ))}
+            </div>
+            <p id="contact-display-help" className="text-ash text-[0.9rem]">
+              {contactHint}
+            </p>
+          </fieldset>
           {error && <ErrorStrip>{error}</ErrorStrip>}
           <div className="flex flex-wrap items-center gap-4">
             <button type="submit" disabled={pending} className={btnPrimary}>
@@ -334,7 +368,7 @@ export default function ProfileEditor({ areas }: { areas: string[] }) {
           <div className="border-mortar mt-2 border-b">
             <MemberCard
               member={preview}
-              contact={draft.showContact ? { phone: myPhone, email: myEmail } : null}
+              contact={draft.contactDisplay === 'none' ? null : shown}
               insured={insured}
             />
           </div>

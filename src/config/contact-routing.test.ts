@@ -24,6 +24,19 @@ describe('recipientsFor', () => {
     expect(recipientsFor('rsvp')).toEqual(['michael@sjwg.org', 'hello@sjwg.org']);
     expect(recipientsFor('interest')).toEqual(['greg@sjwg.org', 'hello@sjwg.org']);
   });
+  it('routes Get Involved questions by topic', () => {
+    expect(recipientsFor('membership', 'Donating or sponsoring')).toEqual([
+      'michael@sjwg.org',
+      'greg@sjwg.org',
+      'secretary@sjwg.org',
+      'hello@sjwg.org',
+    ]);
+    expect(recipientsFor('membership', 'Holy Hours and meetings')).toEqual([
+      'greg@sjwg.org',
+      'hello@sjwg.org',
+    ]);
+    expect(recipientsFor('membership')).toEqual(['greg@sjwg.org', 'hello@sjwg.org']);
+  });
   it('sends aid applications to Greg, Michael, and hello@', () => {
     expect(recipientsFor('aid')).toEqual(['greg@sjwg.org', 'michael@sjwg.org', 'hello@sjwg.org']);
   });

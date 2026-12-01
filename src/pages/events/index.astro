@@ -4,6 +4,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 import PageHeader from '@/components/ui/PageHeader.astro';
 import EventCard from '@/components/events/EventCard.astro';
 import { splitEvents } from '@/lib/events';
+import { GATHERINGS, formatClock } from '@/config/site';
 
 const all = (await getCollection('events')).map((e) => e.data);
 const { upcoming, past } = splitEvents(all);
@@ -19,7 +20,7 @@ const latestPost = (await getCollection('blog'))
 >
   <PageHeader
     title="Events"
-    lede="A Guild meeting the first Thursday, a holy hour the third Thursday, parish work days, a retreat each winter, and a procession every May. Most are open to anyone."
+    lede={`A Guild meeting the ${GATHERINGS.meeting.day} at ${formatClock(GATHERINGS.meeting.startTime)}, a holy hour the ${GATHERINGS.holyHour.day} at ${formatClock(GATHERINGS.holyHour.startTime)}, parish work days, a retreat each winter, and a procession every May. Most are open to anyone.`}
   />
   {/* Temporary: remove after the Christmas party. */}
   {new Date() < new Date('2026-12-21T06:00:00Z') && (

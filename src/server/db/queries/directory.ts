@@ -1,15 +1,16 @@
-import { and, eq, gte } from 'drizzle-orm';
+import { and, eq, gte, ne } from 'drizzle-orm';
 import { db } from '../client';
 import { documents, members } from '../schema';
-import { directoryContact } from '@/lib/contact';
+import { directoryContactFor, toContactDisplay } from '@/lib/contact';
 import { guildToday, insuredMemberIds, isInsured } from '@/lib/insurance';
 
 export type DirectoryContact = { phone: string; email: string };
 
 /**
- * Phone and email for public tradesmen who turned on "show my contact":
- * the public ones when set, else the private ones on file.
- * Read at request time for visitors with a valid directory cookie only.
+ * Phone and email for public tradesmen, limited to what each chose to show
+ * (phone, email, both, or neither): the public value when set, else the
+ * private one on file. Read at request time for visitors with a valid
+ * directory cookie only.
  */
 export async function listDirectoryContacts(): Promise<Record<string, DirectoryContact>> {
   const rows = await db()
@@ -19,12 +20,13 @@ export async function listDirectoryContacts(): Promise<Record<string, DirectoryC
       privateEmail: members.privateEmail,
       publicPhone: members.publicPhone,
       publicEmail: members.publicEmail,
+      contactDisplay: members.contactDisplay,
     })
     .from(members)
-    .where(and(eq(members.public, true), eq(members.showContact, true)));
+    .where(and(eq(members.public, true), ne(members.contactDisplay, 'none')));
   const out: Record<string, DirectoryContact> = {};
   for (const r of rows) {
-    const { phone, email } = directoryContact(r);
+    const { phone, email } = directoryContactFor(toContactDisplay(r.contactDisplay), r);
     if (phone || email) out[r.id] = { phone, email };
   }
   return out;

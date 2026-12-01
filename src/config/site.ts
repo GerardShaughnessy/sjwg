@@ -15,6 +15,64 @@ export const PARISH_PHONE = '(314) 231-8101';
 export const PARISH_WEBSITE = 'https://smov.info';
 
 /**
+ * Where and when the Guild gathers each month. The one source for the Get
+ * Involved schedule, the home page, the Events page lede, and the portal's
+ * event templates. Times are Central, 24-hour "HH:MM". The print proofs in
+ * public/print-proofs-7k3q are static HTML and are kept in step by hand.
+ */
+export const MEETING_PLACE = {
+  name: 'St. Mary of Victories Chapel',
+  street: '744 S. Third St.',
+  area: 'Downtown St. Louis',
+  room: 'church hall',
+} as const;
+/** "St. Mary of Victories Chapel, 744 S. Third St., Downtown St. Louis (church hall)" */
+export const MEETING_PLACE_LINE = `${MEETING_PLACE.name}, ${MEETING_PLACE.street}, ${MEETING_PLACE.area} (${MEETING_PLACE.room})`;
+
+export type Gathering = {
+  title: string;
+  /** "first Thursday" */
+  day: string;
+  /** nth weekday of the month (weekday: 0 = Sunday ... 6 = Saturday) */
+  nth: number;
+  weekday: number;
+  startTime: string;
+  endTime: string;
+};
+
+export const GATHERINGS = {
+  meeting: {
+    title: 'Guild Meeting',
+    day: 'first Thursday',
+    nth: 1,
+    weekday: 4,
+    startTime: '19:00',
+    endTime: '20:30',
+  },
+  holyHour: {
+    title: 'Holy Hour',
+    day: 'third Thursday',
+    nth: 3,
+    weekday: 4,
+    startTime: '18:30',
+    endTime: '19:30',
+  },
+} as const satisfies Record<string, Gathering>;
+
+/** "18:30" to "6:30 PM". */
+export function formatClock(hhmm: string): string {
+  const [h, m] = hhmm.split(':').map(Number);
+  const suffix = h >= 12 ? 'PM' : 'AM';
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return `${h12}:${String(m).padStart(2, '0')} ${suffix}`;
+}
+
+/** "third Thursday, 6:30 PM" */
+export function gatheringWhen(g: Gathering): string {
+  return `${g.day}, ${formatClock(g.startTime)}`;
+}
+
+/**
  * The give form lives on the donate page. The button there creates a Stripe
  * Checkout session on the server; no processor keys reach the browser.
  */

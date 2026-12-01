@@ -73,6 +73,17 @@ describe('email templates', () => {
     expect(e.text).not.toContain('Phone');
     expect(e.text).toContain('Message: hi');
   });
+  it('Get Involved notification shows the chosen topic', () => {
+    const e = formNotification('membership', {
+      topic: 'Volunteering at Guild events',
+      name: 'Pat',
+      trade: 'Carpentry',
+      email: 'pat@example.com',
+    });
+    expect(e.subject).toBe('Get Involved question (Volunteering at Guild events): Pat');
+    expect(e.text).toContain('Topic: Volunteering at Guild events');
+    expect(e.html).toContain('Volunteering at Guild events');
+  });
 });
 
 describe('donation receipt tax wording', async () => {

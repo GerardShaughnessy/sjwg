@@ -1,7 +1,11 @@
 import type { Member } from '@/lib/types';
 import { INSURED_BADGE, INSURED_HINT } from '@/lib/insurance';
 
-/** Phone and email a tradesman chose to show to visitors who affirmed the directory terms. */
+/**
+ * What a tradesman chose to show to visitors who affirmed the directory terms
+ * (phone, email, or both). A blank one is left out; with neither, the card
+ * offers "Contact through the Guild". See directoryContactFor in lib/contact.
+ */
 export type MemberContact = { phone: string; email: string };
 
 /** tel: href from a phone typed any which way. US numbers get +1. */
@@ -27,7 +31,7 @@ export default function MemberCard({
   member: Member;
   compact?: boolean;
   headingLevel?: 2 | 3;
-  /** Only passed in the gated directory, and only for tradesmen who opted in. */
+  /** Only passed in the gated directory, and only the channels the tradesman chose. */
   contact?: MemberContact | null;
   /** Approved, unexpired proof of general liability insurance. A yes or no, never the document. */
   insured?: boolean;

@@ -1,5 +1,6 @@
 import { and, asc, count, desc, eq, gt, gte, isNotNull, isNull, ne, sql } from 'drizzle-orm';
 import { db } from './db/client';
+import { toContactDisplay, type ContactDisplay } from '@/lib/contact';
 import {
   aidApplications,
   appUsers,
@@ -91,6 +92,7 @@ export interface TradesmanRow {
   photo: string | null;
   listed: boolean;
   showContact: boolean;
+  contactDisplay: ContactDisplay;
   privateEmail: string;
   privatePhone: string;
   accountEmail: string | null;
@@ -203,6 +205,7 @@ export async function tradesmenRoster(now: Date): Promise<TradesmanRow[]> {
       photo: photoUrl(m.photoKey),
       listed: m.public,
       showContact: m.showContact,
+      contactDisplay: toContactDisplay(m.contactDisplay),
       privateEmail: m.privateEmail ?? '',
       privatePhone: m.privatePhone ?? '',
       accountEmail,

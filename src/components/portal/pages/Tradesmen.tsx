@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { portal, type TradesmanRow } from '@/lib/api-portal';
+import { CONTACT_DISPLAY_LABELS } from '@/lib/contact';
 import { docs, signing, type MemberDoc, type SendResult } from '@/lib/api-docs';
 import { useResource } from '@/lib/hooks';
 import { formatShortDate } from '@/lib/events';
@@ -482,7 +483,7 @@ function Detail({
             </p>
             {t.bio && <p className="italic">“{t.bio}”</p>}
             <p className="text-ash text-[0.9rem]">
-              Phone and email {t.showContact ? 'shown' : 'hidden'} in the directory. Only the
+              Contact on the public listing: {CONTACT_DISPLAY_LABELS[t.contactDisplay]}. Only the
               tradesman can change this.
             </p>
           </div>

@@ -106,6 +106,13 @@
       "when": 1795996839828,
       "tag": "0014_sign_prior_tokens",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1796085022234,
+      "tag": "0015_contact_display",
+      "breakpoints": true
     }
   ]
 }

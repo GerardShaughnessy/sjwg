@@ -1,4 +1,5 @@
 import type { EventKind } from '@/lib/types';
+import { GATHERINGS, MEETING_PLACE_LINE, gatheringWhen } from './site';
 
 /**
  * Starting points for the portal's "New event" form. Picking one fills the
@@ -31,26 +32,26 @@ export type EventTemplate = {
 export const EVENT_TEMPLATES: EventTemplate[] = [
   {
     key: 'meeting',
-    label: 'Guild Meeting (first Thursday, 7:00 PM)',
+    label: `Guild Meeting (${gatheringWhen(GATHERINGS.meeting)})`,
     title: 'Guild Meeting',
     kind: 'meeting',
-    rule: { nth: 1, weekday: 4 },
-    startTime: '19:00',
-    endTime: '20:30',
-    location: GUILD_LOCATION,
+    rule: { nth: GATHERINGS.meeting.nth, weekday: GATHERINGS.meeting.weekday },
+    startTime: GATHERINGS.meeting.startTime,
+    endTime: GATHERINGS.meeting.endTime,
+    location: MEETING_PLACE_LINE,
     summary: 'The monthly Guild meeting: formation, prayer, and Guild business. All are welcome.',
     body: 'The Guild meets the first Thursday of every month. Formation in the Catholic faith and the dignity of work, prayer, and Guild business. All are welcome to come and see.',
     membersOnly: false,
   },
   {
     key: 'holy_hour',
-    label: 'Guild Holy Hour (third Thursday, 7:00 PM)',
+    label: `Guild Holy Hour (${gatheringWhen(GATHERINGS.holyHour)})`,
     title: 'Guild Holy Hour',
     kind: 'holy_hour',
-    rule: { nth: 3, weekday: 4 },
-    startTime: '19:00',
-    endTime: '20:00',
-    location: GUILD_LOCATION,
+    rule: { nth: GATHERINGS.holyHour.nth, weekday: GATHERINGS.holyHour.weekday },
+    startTime: GATHERINGS.holyHour.startTime,
+    endTime: GATHERINGS.holyHour.endTime,
+    location: MEETING_PLACE_LINE,
     summary:
       'An hour of prayer before the Blessed Sacrament for the Guild, its families, and its benefactors.',
     body: "The Guild keeps a holy hour the third Thursday of every month. Donors' names and prayer intentions are offered on request. All are welcome.",
