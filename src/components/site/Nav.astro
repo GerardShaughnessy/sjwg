@@ -3,11 +3,12 @@ import Wordmark from '@/components/brand/Wordmark.astro';
 import Button from '@/components/ui/Button.astro';
 
 const links = [
-  { href: '/directory', label: 'Directory' },
   { href: '/about', label: 'About' },
   { href: '/events', label: 'Events' },
   { href: '/get-involved', label: 'Get Involved' },
+  { href: '/request', label: 'Request Help' },
   { href: '/contact', label: 'Contact' },
+  { href: '/directory', label: 'Directory' },
 ];
 const current = Astro.url.pathname;
 const isCurrent = (href: string) => current === href || current.startsWith(href + '/');

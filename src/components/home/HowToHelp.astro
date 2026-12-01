@@ -1,7 +1,8 @@
 ---
 /**
  * Three distinct paths with three distinct treatments. Give is a brick block,
- * List your trade is an outlined panel, Find is a plain list link into the directory.
+ * Serve with the Guild is an outlined panel, Request help is a plain link to /request.
+ * The directory is not a path here: it is a tool the Guild uses for charity cases.
  */
 import Section from '@/components/ui/Section.astro';
 import Button from '@/components/ui/Button.astro';
@@ -28,33 +29,33 @@ import Button from '@/components/ui/Button.astro';
 
     <div class="flex flex-col justify-between gap-8 border-2 border-stone/40 p-7 md:p-9">
       <div>
-        <h3 class="text-h3 md:text-[1.75rem]">List Your Trade</h3>
+        <h3 class="text-h3 md:text-[1.75rem]">Serve With the Guild</h3>
         <p class="mt-3 max-w-[38ch] font-sans leading-relaxed text-stone/85">
-          Practising Catholic tradesman? Take the Ethical Pledge and be listed in the directory,
-          free. We hope you will consider charity work for those in need when we ask.
+          Practising Catholic tradesman? Take the Ethical Pledge and join us in prayer, formation,
+          mentoring, and charity work for those in need when the Guild asks.
         </p>
       </div>
       <Button href="/get-involved" variant="inverse">
-        Ask about listing
+        Get involved
       </Button>
     </div>
 
     <div class="flex flex-col justify-between gap-8 border-t-2 border-brass pt-6 lg:border-t-0 lg:border-l-2 lg:pt-0 lg:pl-8">
       <div>
-        <h3 class="text-h3 md:text-[1.75rem]">Find a Catholic Tradesman</h3>
+        <h3 class="text-h3 md:text-[1.75rem]">Request Help</h3>
         <p class="mt-3 max-w-[38ch] font-sans leading-relaxed text-stone/85">
-          Our directory lists practising Catholic tradesmen who have taken the Guild's Ethical
-          Pledge and are open to considering charity work. Find one by trade and area.
+          Families, parishes, and Catholic schools in need of skilled work they can't afford, and
+          tradesmen facing a medical crisis, can ask the Guild for help.
         </p>
         <p class="mt-3 max-w-[42ch] font-sans text-[0.85rem] leading-relaxed text-stone/65">
-          The Guild does not employ or guarantee tradesmen. You hire them directly.
+          Every request is reviewed case by case.
         </p>
       </div>
       <a
-        href="/directory"
+        href="/request"
         class="font-sans font-semibold underline decoration-brass decoration-2 underline-offset-4 hover:decoration-stone"
       >
-        Browse the directory
+        Request help
       </a>
     </div>
   </div>
