@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   affirmSchema,
-  chicagoToday,
-  isNearToday,
   mayGoPublic,
   memberUpdateSchema,
   profileUpdateSchema,
@@ -10,75 +8,37 @@ import {
 } from './directory';
 import * as terms from '@/config/directory-terms';
 import {
-  AFFIRMATIONS,
-  AFFIRMATION_IDS,
   DIRECTORY_TERMS_VERSION,
+  ROSTER_AFFIRMATION,
+  ROSTER_DISCLAIMER,
   termsText,
 } from '@/config/directory-terms';
 
-const allTrue = Object.fromEntries(AFFIRMATION_IDS.map((id) => [id, true]));
-const good = {
-  fullName: 'Mary Smith',
-  email: 'Mary@Example.com',
-  signedDate: chicagoToday(),
-  affirm: allTrue,
-};
-
-describe('affirmSchema', () => {
-  it('accepts a complete affirmation', () => {
-    const r = affirmSchema.safeParse(good);
+describe('affirmSchema (the roster\'s one box)', () => {
+  it('accepts the ticked box, with no name, email, or date', () => {
+    const r = affirmSchema.safeParse({ understood: true });
     expect(r.success).toBe(true);
-    if (r.success) expect(r.data.email).toBe('mary@example.com');
+    if (r.success) expect(r.data).toEqual({ understood: true });
   });
 
-  it('requires every box', () => {
-    for (const id of AFFIRMATION_IDS) {
-      const r = affirmSchema.safeParse({ ...good, affirm: { ...allTrue, [id]: false } });
+  it('refuses an unticked or missing box', () => {
+    for (const bad of [{}, { understood: false }, { understood: 'yes' }]) {
+      const r = affirmSchema.safeParse(bad);
       expect(r.success).toBe(false);
-      if (!r.success) expect(r.error.issues[0].path).toEqual(['affirm', id]);
-    }
-    expect(affirmSchema.safeParse({ ...good, affirm: {} }).success).toBe(false);
-  });
-
-  it('never asks whether the visitor is Catholic', () => {
-    // Nothing about Catholic status is required.
-    expect(affirmSchema.safeParse(good).success).toBe(true);
-    // An older page that still sends the old answers is accepted, and they are dropped.
-    for (const old of [
-      { catholic: 'catholic', alignmentNote: '' },
-      { catholic: 'not-catholic', alignmentNote: '' },
-      { catholic: 'not-catholic', alignmentNote: 'x'.repeat(5000) },
-    ]) {
-      const r = affirmSchema.safeParse({ ...good, ...old });
-      expect(r.success).toBe(true);
-      if (r.success) {
-        expect(r.data).not.toHaveProperty('catholic');
-        expect(r.data).not.toHaveProperty('alignmentNote');
-        expect(r.data.fullName).toBe('Mary Smith');
-        expect(r.data.email).toBe('mary@example.com');
-      }
+      if (!r.success) expect(r.error.issues[0].path).toEqual(['understood']);
     }
   });
 
-  it('requires a name and a valid email', () => {
-    expect(affirmSchema.safeParse({ ...good, fullName: '  ' }).success).toBe(false);
-    expect(affirmSchema.safeParse({ ...good, email: 'nope' }).success).toBe(false);
-  });
-
-  it('accepts dates within two days of today only', () => {
-    const now = new Date('2026-11-21T18:00:00Z');
-    expect(isNearToday('2026-11-21', now)).toBe(true);
-    expect(isNearToday('2026-11-19', now)).toBe(true);
-    expect(isNearToday('2026-11-23', now)).toBe(true);
-    expect(isNearToday('2026-11-18', now)).toBe(false);
-    expect(isNearToday('2026-11-24', now)).toBe(false);
-    expect(isNearToday('2026-02-30', now)).toBe(false);
-    expect(isNearToday('11/21/2026', now)).toBe(false);
-  });
-
-  it('uses the Chicago date, not UTC', () => {
-    // 03:00 UTC on the 22nd is still the 21st in St. Louis.
-    expect(chicagoToday(new Date('2026-11-22T03:00:00Z'))).toBe('2026-11-21');
+  it('drops anything an older page still sends (name, email, Catholic status)', () => {
+    const r = affirmSchema.safeParse({
+      understood: true,
+      fullName: 'Mary Smith',
+      email: 'mary@example.com',
+      catholic: 'catholic',
+      affirm: { readAgree: true },
+    });
+    expect(r.success).toBe(true);
+    if (r.success) expect(r.data).toEqual({ understood: true });
   });
 });
 
@@ -86,22 +46,37 @@ describe('DIRECTORY_TERMS_VERSION', () => {
   it('is 16 hex characters', () => {
     expect(DIRECTORY_TERMS_VERSION).toMatch(/^[0-9a-f]{16}$/);
   });
+  it('covers the one affirmation and the disclaimer', () => {
+    const text = termsText();
+    expect(text).toContain(ROSTER_AFFIRMATION);
+    for (const d of ROSTER_DISCLAIMER) expect(text).toContain(d);
+  });
 });
 
-describe('directory terms', () => {
-  it('no longer ask for Catholic status', () => {
+describe('roster terms', () => {
+  it('never ask for Catholic status, and the old eight-box gate is gone', () => {
     const text = termsText();
     expect(text).not.toMatch(/I am (not )?a (baptized|confirmed)/);
-    expect(text).not.toContain('Please state how you');
     expect(Object.keys(terms)).not.toContain('CATHOLIC_STATUS');
+    expect(Object.keys(terms)).not.toContain('AFFIRMATIONS');
   });
-  it('include the price-shopping affirmation, right after the common good one', () => {
-    const ids = AFFIRMATIONS.map((a) => a.id);
-    expect(ids.indexOf('notShopping')).toBe(ids.indexOf('commonGood') + 1);
-    expect(AFFIRMATIONS.find((a) => a.id === 'notShopping')?.text).toBe(
-      "I am not using this directory to shop for the lowest price or to compare services. I understand it lists Catholic tradesmen who share the Guild's values, and that the Guild does not recommend or guarantee anyone or take part in any agreement I make.",
-    );
-    expect(new Set(ids).size).toBe(ids.length);
+  it('say it is a roster, not a marketplace, and the Guild takes no part in agreements', () => {
+    expect(ROSTER_AFFIRMATION).toMatch(/not a marketplace/);
+    expect(ROSTER_AFFIRMATION).toMatch(/doesn't recommend or guarantee anyone/);
+    expect(ROSTER_DISCLAIMER.join(' ')).toMatch(/does not employ, supervise, recommend, or guarantee/);
+  });
+  it('keep Greg\'s full statement', () => {
+    expect(terms.DIRECTORY_INTRO.length).toBe(2);
+    expect(terms.DIRECTORY_PRINCIPLES.map((p) => p.title)).toEqual([
+      'The common good',
+      'Solidarity',
+      'Subsidiarity',
+      'The dignity of work',
+    ]);
+  });
+  it('use no em dashes', () => {
+    for (const t of [terms.ROSTER_HEADING, terms.ROSTER_INTRO, ROSTER_AFFIRMATION, ...ROSTER_DISCLAIMER])
+      expect(t).not.toContain('\u2014');
   });
 });
 

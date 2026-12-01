@@ -13,9 +13,9 @@ import { and, eq, gt, sql } from 'drizzle-orm';
 export const prerender = false;
 
 /**
- * A visitor affirms the directory terms. The row is the record of what he
- * agreed to; the signed cookie opens the directory for a year, or until the
- * terms change.
+ * A visitor ticks the roster's one box. The row is the record that someone
+ * affirmed this terms version (no name or email is asked); the signed cookie
+ * opens the roster for a year, or until the wording changes.
  */
 export const POST: APIRoute = route(async (ctx) => {
   const raw = (await readJson<Record<string, unknown>>(ctx)) ?? {};
@@ -26,13 +26,11 @@ export const POST: APIRoute = route(async (ctx) => {
     throw badRequest('Too many tries in a row. Wait a few minutes and try again.');
   const tok = checkFormToken('directory', raw.formToken);
   if (tok !== 'ok') throw badRequest(formTokenMessage(tok));
-  const data = parseOrThrow(affirmSchema, raw);
-  // Durable limits, shared by every server instance: 10 an hour from one
-  // address (when we have one), 5 a day for one email (always, so a missing
-  // address never skips the limits).
+  parseOrThrow(affirmSchema, raw);
+  // Durable limit, shared by every server instance: 10 an hour from one
+  // address (when we have one).
   const ipHash = hashIp(ip);
   const hourAgo = new Date(Date.now() - 3600_000);
-  const dayAgo = new Date(Date.now() - 86_400_000);
   const [{ n: byIp }] = ipHash
     ? await db()
         .select({ n: sql<number>`count(*)::int` })
@@ -44,24 +42,15 @@ export const POST: APIRoute = route(async (ctx) => {
           ),
         )
     : [{ n: 0 }];
-  const [{ n: byEmail }] = await db()
-    .select({ n: sql<number>`count(*)::int` })
-    .from(directoryAffirmations)
-    .where(
-      and(
-        sql`lower(${directoryAffirmations.email}) = ${data.email.toLowerCase()}`,
-        gt(directoryAffirmations.createdAt, dayAgo),
-      ),
-    );
-  if (byIp >= 10 || byEmail >= 5)
+  if (byIp >= 10)
     throw badRequest('Too many tries. Wait a while and try again, or email hello@sjwg.org.');
   await db()
     .insert(directoryAffirmations)
     .values({
-      fullName: data.fullName,
-      email: data.email,
-      signedDate: data.signedDate,
-      // Not asked any more. Older rows keep their answer; new ones store none.
+      // Not asked any more. Older rows keep their answers; new ones store none.
+      fullName: null,
+      email: null,
+      signedDate: null,
       isCatholic: null,
       alignmentNote: '',
       termsVersion: DIRECTORY_TERMS_VERSION,

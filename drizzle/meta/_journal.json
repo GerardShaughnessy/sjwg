@@ -120,6 +120,13 @@
       "when": 1796085756276,
       "tag": "0016_directory_messages",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796087973888,
+      "tag": "0017_roster_gate_news_optin",
+      "breakpoints": true
     }
   ]
 }

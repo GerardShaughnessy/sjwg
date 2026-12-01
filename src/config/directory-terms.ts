@@ -1,13 +1,16 @@
 import { createHash } from 'node:crypto';
 
 /**
- * Everything a visitor reads before the directory opens: Greg's statement, the
- * gate text, and the affirmations. Server-only (node:crypto): the page passes
- * the text to the gate island as props.
+ * The roster of pledged tradesmen on the Request Help page (/request#tradesmen):
+ * its heading, the disclaimer, the one affirmation a visitor ticks before the
+ * list opens, and Greg's full statement (shown folded under "Why the Guild
+ * keeps this roster"). Server-only (node:crypto): the page passes the text to
+ * the roster island as props.
  *
- * DIRECTORY_TERMS_VERSION is a hash of the gate text and every affirmation.
- * Change a word and every visitor sees the gate again, and the affirmations
- * table records which wording each visitor agreed to.
+ * DIRECTORY_TERMS_VERSION is a hash of the affirmation and the disclaimer.
+ * Change a word and every visitor ticks the box again, and the affirmations
+ * table records which wording each visitor agreed to. (Older rows carry the
+ * hash of the earlier eight-box gate, which is in git history.)
  */
 
 /* ------------------------------------------------------------------ intro */
@@ -49,66 +52,27 @@ export const DIRECTORY_INTRO_CLOSING =
 export const DIRECTORY_CITATION =
   'Compendium of the Social Doctrine of the Church and the Catechism of the Catholic Church, nos. 2426–2436.';
 
-/* ------------------------------------------------------------------- gate */
-export const GATE_HEADING = 'For directory access, please read and affirm the following';
+/* ----------------------------------------------------------------- roster */
+export const ROSTER_HEADING = 'Tradesmen Who Serve With Us';
 
-export const GATE_TEXT: string[] = [
-  'As such, the Guild has done its part in promoting the common good of the Catholic community by organizing a directory of practising Catholic tradesmen who have taken its Ethical Pledge to live out their faith in their work, their businesses, their families, and their communities. Many are open to charitable or discounted work for those the Guild serves.',
-  'The primary function of this directory is not to incur private benefit to any individual, business, or organization. The intent is to strengthen our Catholic community. As a potential participant in this community, please read and affirm the following below.',
+export const ROSTER_INTRO =
+  'We are proud of these Catholic tradesmen who have signed our Ethical Pledge and are open to helping build up our community, often through charitable or discounted work for those we serve.';
+
+/** Plain and short. Shown above the list, before and after the box is ticked. */
+export const ROSTER_DISCLAIMER: string[] = [
+  'The Guild does not employ, supervise, recommend, or guarantee any tradesman listed here, and it is not part of any agreement you make with one. The scope, the price, and the quality of the work are between you and the tradesman.',
+  'The Guild charges no fees and takes no commission, from the tradesmen or from you. Check licenses, insurance, and references as you would for anyone.',
 ];
 
-export type Affirmation = { id: string; text: string };
-
-/**
- * The affirmations, in order. Nobody is asked whether they are Catholic: the
- * directory is open to anyone who reads and affirms these.
- */
-export const AFFIRMATIONS: Affirmation[] = [
-  {
-    id: 'readAgree',
-    text: 'I have read and agree with the aforementioned content relevant to these affirmations.',
-  },
-  {
-    id: 'commonGood',
-    text: 'My primary intent is not merely shopping for the best price or services, but supporting the common good and the Church\'s teaching on the dignity of work.',
-  },
-  {
-    id: 'notShopping',
-    text: 'I am not using this directory to shop for the lowest price or to compare services. I understand it lists Catholic tradesmen who share the Guild\'s values, and that the Guild does not recommend or guarantee anyone or take part in any agreement I make.',
-  },
-  {
-    id: 'goodFaith',
-    text: 'I intend to act in good faith, transparency, reason, and understanding, and to be a good steward toward any tradesman I work with.',
-  },
-  {
-    id: 'noEmployment',
-    text: 'I am fully aware that the St. Joseph the Worker Guild does not employ, supervise, negotiate with, guarantee the work and quality thereof, formally endorse, or warranty any tradesman who might appear on this directory.',
-  },
-  {
-    id: 'betweenUs',
-    text: 'I am fully aware that the business practices, risks, services, and terms of agreement are solely between the tradesman and myself.',
-  },
-  {
-    id: 'noLiability',
-    text: 'I am fully aware that the St. Joseph the Worker Guild is in no way, shape, or form liable for any occurrence that might happen as a result of hiring a contractor from its directory.',
-  },
-  {
-    id: 'pledgeNotGuarantee',
-    text: 'I am fully aware that the ethical pledge does not act as a legal or implied guarantee of any particular standard, and that the pledge is merely taken in good faith.',
-  },
-];
-
-export const AFFIRMATION_IDS = AFFIRMATIONS.map((a) => a.id);
+/** The one box a visitor ticks before the roster opens. */
+export const ROSTER_AFFIRMATION =
+  "I understand this is a roster of pledged Catholic tradesmen, not a marketplace. I'm not shopping for the lowest price, and the Guild doesn't recommend or guarantee anyone or take part in any agreement I make.";
 
 export const ETHICAL_PLEDGE_URL = '/documents/ethical-pledge';
 
 /** Everything the visitor affirms, as one string. Its hash is the terms version. */
 export function termsText(): string {
-  return [
-    GATE_HEADING,
-    ...GATE_TEXT,
-    ...AFFIRMATIONS.map((a) => a.text),
-  ].join('\n');
+  return [ROSTER_AFFIRMATION, ...ROSTER_DISCLAIMER].join('\n');
 }
 
 export const DIRECTORY_TERMS_VERSION = createHash('sha256')

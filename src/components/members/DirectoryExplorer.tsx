@@ -12,14 +12,16 @@ interface Props {
   trades: string[];
   areas: string[];
   /**
-   * Opted-in contact details, keyed by member id. Only the gated, server-rendered
-   * directory passes this; it never comes from the content collection.
+   * Opted-in contact details, keyed by member id. Only the gated roster endpoint
+   * (/api/directory/roster) supplies this; it never comes from the content collection.
    */
   contacts?: Record<string, MemberContact>;
   /** Ids of tradesmen with approved, unexpired proof of insurance. Only the yes or no. */
   insured?: string[];
   /** Ids of public tradesmen who can receive a message through the site. Only the yes or no. */
   messageable?: string[];
+  /** Heading level for each card's name. 3 when the list sits under a section heading. */
+  headingLevel?: 2 | 3;
 }
 
 function readUrl(trades: string[], areas: string[]): Filters {
@@ -40,8 +42,8 @@ function writeUrl(f: Filters) {
   if (f.area) p.set('area', slugify(f.area));
   if (f.sort !== DEFAULTS.sort) p.set('sort', f.sort);
   const qs = p.toString();
-  const next = `${window.location.pathname}${qs ? `?${qs}` : ''}`;
-  if (next !== `${window.location.pathname}${window.location.search}`) {
+  const next = `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}`;
+  if (next !== `${window.location.pathname}${window.location.search}${window.location.hash}`) {
     window.history.replaceState(null, '', next);
   }
 }
@@ -57,6 +59,7 @@ export default function DirectoryExplorer({
   contacts = {},
   insured = [],
   messageable = [],
+  headingLevel = 2,
 }: Props) {
   const insuredSet = new Set(insured);
   const messageSet = new Set(messageable);
@@ -64,7 +67,7 @@ export default function DirectoryExplorer({
   const [ready, setReady] = useState(false);
   /* Random order, shuffled on each visit after mount (Directory Policy: no ranking). */
   const [rank, setRank] = useState<Record<string, number> | null>(null);
-  const headingRef = useRef<HTMLHeadingElement>(null);
+  const headingRef = useRef<HTMLParagraphElement>(null);
 
   useEffect(() => {
     setF(readUrl(trades, areas));
@@ -101,7 +104,7 @@ export default function DirectoryExplorer({
     <div>
       <form
         role="search"
-        aria-label="Filter the directory"
+        aria-label="Filter the tradesmen"
         className="border-mortar grid gap-4 border-y py-6 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto] lg:items-end"
         onSubmit={(e) => e.preventDefault()}
       >
@@ -165,7 +168,7 @@ export default function DirectoryExplorer({
             <MemberCard
               key={m.id}
               member={m}
-              headingLevel={2}
+              headingLevel={headingLevel}
               contact={contacts[m.id] ?? null}
               insured={insuredSet.has(m.id)}
               canMessage={messageSet.has(m.id)}
@@ -174,10 +177,10 @@ export default function DirectoryExplorer({
         </div>
       ) : (
         <div className="border-brass bg-paper mt-6 border-t-4 p-6 md:p-8">
-          <h2 ref={headingRef} tabIndex={-1} className="text-h3">
+          <p ref={headingRef} tabIndex={-1} className="text-h3 font-serif">
             No {f.trade ? f.trade.toLowerCase() : 'tradesmen'} listed{f.area ? ` in ${f.area}` : ''}{' '}
             yet.
-          </h2>
+          </p>
           <p className="mt-3 max-w-[56ch] leading-relaxed">
             Get in touch with the Guild. We may know a Catholic tradesman who is not listed yet.
           </p>

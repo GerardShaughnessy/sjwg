@@ -40,7 +40,8 @@
   status = 301
   force = true
 
-# Short URL for business cards: the directory is the hire path.
+# Short URL from older business cards. /directory itself answers with a 301 to
+# /request#tradesmen (src/pages/directory.ts), which keeps the fragment intact.
 [[redirects]]
   from = "/hire"
   to = "/directory"

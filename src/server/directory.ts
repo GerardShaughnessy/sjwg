@@ -1,6 +1,4 @@
 import { z } from 'astro/zod';
-import { isEmail } from '@/lib/validate';
-import { AFFIRMATION_IDS } from '@/config/directory-terms';
 import {
   CONTACT_DISPLAYS,
   contactDisplayFromShowContact,
@@ -10,67 +8,17 @@ import { memberAdminSchema, profileSchema, publicContactFields } from './schemas
 
 /* Directory gate and contact opt-in. Kept out of schemas.ts on purpose. */
 
-const trimmed = (max: number, msg?: string) =>
-  z
-    .string()
-    .trim()
-    .max(max, msg ?? `Keep this under ${max} characters.`);
-
-const TIME_ZONE = 'America/Chicago';
-
-/** Today on the Guild's clock, as YYYY-MM-DD. */
-export function chicagoToday(now = new Date()): string {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: TIME_ZONE,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(now);
-}
-
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-/** True when `ymd` is a real date within two days of today (Chicago). */
-export function isNearToday(ymd: string, now = new Date()): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(ymd)) return false;
-  const d = Date.parse(`${ymd}T00:00:00Z`);
-  if (Number.isNaN(d) || new Date(d).toISOString().slice(0, 10) !== ymd) return false;
-  const today = Date.parse(`${chicagoToday(now)}T00:00:00Z`);
-  return Math.abs(d - today) <= 2 * DAY_MS;
-}
-
+/**
+ * The roster's inline gate: one box. No name, email, or date is asked; the
+ * server keeps a record of the terms version, a hashed address, and the time.
+ * Older pages may still send name, email, or the eight boxes: accepted and
+ * ignored.
+ */
 export const affirmSchema = z
   .object({
-    fullName: trimmed(120).min(1, 'Your full name.'),
-    email: z
-      .string()
-      .trim()
-      .max(200)
-      .refine(isEmail, 'That email does not look right, like name@example.com.')
-      .transform((v) => v.toLowerCase()),
-    signedDate: z
-      .string()
-      .trim()
-      .refine((v) => isNearToday(v), "Use today's date."),
-    /**
-     * No longer asked: nobody is turned away for not being Catholic. An older
-     * page may still send these, so they are accepted and ignored.
-     */
-    catholic: z.unknown().optional(),
-    alignmentNote: z.unknown().optional(),
-    affirm: z.record(z.string(), z.boolean()).default({}),
+    understood: z.literal(true, { message: 'Tick the box to continue.' }),
   })
-  .superRefine((v, ctx) => {
-    for (const id of AFFIRMATION_IDS) {
-      if (v.affirm[id] !== true)
-        ctx.addIssue({
-          code: 'custom',
-          path: ['affirm', id],
-          message: 'Tick this box to continue.',
-        });
-    }
-  })
-  .transform(({ catholic: _c, alignmentNote: _a, ...rest }) => rest);
+  .transform(() => ({ understood: true as const }));
 
 export type AffirmInput = z.output<typeof affirmSchema>;
 

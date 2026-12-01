@@ -469,6 +469,12 @@ export const subscribers = pgTable(
     name: text('name'),
     /** Where he signed up: popup, footer, contact, donate. */
     source: text('source').notNull().default('site'),
+    /**
+     * When the person ticked a box asking for Guild news (the RSVP form's opt-in,
+     * from 2026-11-30). Sign-ups from the popup, footer, contact, or donate forms
+     * are opt-ins by nature and leave this null; see subscriberOptIn().
+     */
+    optedInAt: timestamp('opted_in_at', { withTimezone: true }),
     ipHash: text('ip_hash'),
     unsubscribedAt: timestamp('unsubscribed_at', { withTimezone: true }),
     createdAt: createdAt(),
@@ -655,10 +661,12 @@ export const directoryAffirmations = pgTable(
   'directory_affirmations',
   {
     id: id(),
-    fullName: text('full_name').notNull(),
-    email: text('email').notNull(),
-    /** The date the visitor typed on the form. */
-    signedDate: date('signed_date').notNull(),
+    /** Asked by the older eight-box gate only. Null from the one-box roster gate (2026-11-30) on. */
+    fullName: text('full_name'),
+    /** Asked by the older gate only. Null from the one-box roster gate on. */
+    email: text('email'),
+    /** The date the visitor typed on the older gate. Null from the one-box roster gate on. */
+    signedDate: date('signed_date'),
     /** Asked on older versions of the gate only. Null from the 2026-11-30 terms on. */
     isCatholic: boolean('is_catholic'),
     /** Asked on older versions of the gate only: how a visitor's values align. Empty from then on. */
