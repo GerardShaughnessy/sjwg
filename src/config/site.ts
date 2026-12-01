@@ -21,12 +21,12 @@ export const PARISH_WEBSITE = 'https://smov.info';
  * public/print-proofs-7k3q are static HTML and are kept in step by hand.
  */
 export const MEETING_PLACE = {
-  name: 'St. Mary of Victories Chapel',
+  name: 'St. Mary of Victories Catholic Church',
   street: '744 S. Third St.',
   area: 'Downtown St. Louis',
   room: 'church hall',
 } as const;
-/** "St. Mary of Victories Chapel, 744 S. Third St., Downtown St. Louis (church hall)" */
+/** "St. Mary of Victories Catholic Church, 744 S. Third St., Downtown St. Louis (church hall)" */
 export const MEETING_PLACE_LINE = `${MEETING_PLACE.name}, ${MEETING_PLACE.street}, ${MEETING_PLACE.area} (${MEETING_PLACE.room})`;
 
 export type Gathering = {

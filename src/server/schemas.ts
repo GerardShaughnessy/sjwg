@@ -124,7 +124,7 @@ export const formSchemas = {
     .object({
       topic: z.enum(INVOLVEMENT_TOPIC_LABELS, { message: 'Pick what your question is about.' }),
       name: trimmed(120).min(1, 'Tell us your name.'),
-      trade: trimmed(120).min(1, 'What trade are you in?'),
+      trade: trimmed(120).default(''),
       business: optionalText,
       phone: phoneField,
       email: trimmed(200)

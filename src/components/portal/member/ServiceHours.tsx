@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { hours as api, type HoursEntry } from '@/lib/api';
 import { btnMuted, btnPrimary, btnQuiet, ErrorStrip, inputCls, Loading, msg, Status } from '../ui';
 
-const GOAL = 16;
+/** The Ethical Pledge asks members to consider about four hours a year. Voluntary. */
+const GOAL = 4;
 const SUGGESTIONS = [
   'Parish work day',
   'Home repair for a family in need',
@@ -128,9 +129,9 @@ export default function ServiceHours({
         </label>
       </div>
       <p className="text-ash mt-2 max-w-[60ch] text-[0.95rem]">
-        Members give at least {GOAL} hours of designated charity work a year (6 for Guild Builders):
-        parish work days and repairs for people in need. Only {name ? 'they' : 'you'} and the
-        officers see these.
+        The Ethical Pledge asks each member to consider giving about {GOAL} hours a year to the
+        Guild's charitable work or to helping at Guild events. It is voluntary. Log time here if you
+        like; only {name ? 'they' : 'you'} and the officers see it.
       </p>
 
       <div className="mt-5">
@@ -138,10 +139,10 @@ export default function ServiceHours({
           <span className="font-serif text-[1.6rem]">{fmt(total)}</span>
           <span className="text-ash">
             {' '}
-            of {GOAL} hours in {year}
+            of {GOAL} suggested hours in {year}
           </span>
           {total >= GOAL && (
-            <span className="text-brick ml-2 font-semibold">Done for the year</span>
+            <span className="text-brick ml-2 font-semibold">Thank you</span>
           )}
         </p>
         <div

@@ -605,7 +605,7 @@ export const taskNotifications = pgTable(
 
 /* ---------------------------------------------------------- service hours */
 /**
- * Designated charity work toward the yearly requirement (16 hours, 6 for Guild
+ * Volunteer time members choose to log (the pledge suggests about 4 hours a year; voluntary). Was: (16 hours, 6 for Guild
  * Builders). Private: never shown on the directory. Stored in minutes so
  * quarter hours add up exactly.
  */
