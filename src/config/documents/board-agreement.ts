@@ -1,14 +1,14 @@
 import { p, ul, type GuildDocument } from './types';
 
 /**
- * DRAFT for attorney review. Not yet in effect. Sent to each director with
+ * Approved by Greg Miller, November 30, 2026. Sent to each director with
  * their name, board title, and duties merged in ({{name}}, {{title}}, {{duties}}).
  */
 export const boardAgreement: GuildDocument = {
   slug: 'board-agreement',
   title: 'Board of Directors Agreement',
-  version: '2026-11-24-draft',
-  draft: true,
+  version: '2026-11-30',
+  draft: false,
   summary:
     "What it means to serve on the Guild's board: fiduciary duties, conflicts of interest, confidentiality, and attendance.",
   signer: 'Signed by the director:',

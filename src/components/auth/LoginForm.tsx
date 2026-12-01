@@ -18,15 +18,22 @@ export default function LoginForm() {
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    // Read the boxes directly: iPhone autofill and password managers can fill
+    // them without telling React, which left the state empty and the form stuck.
+    const fd = new FormData(e.currentTarget as HTMLFormElement);
+    const emailValue = String(fd.get('email') ?? email).trim();
+    const passwordValue = String(fd.get('password') ?? password);
+    if (emailValue !== email) setEmail(emailValue);
+    if (passwordValue !== password) setPassword(passwordValue);
     const next: typeof errors = {};
-    if (!email.trim()) next.email = 'Enter the email your invitation was sent to.';
-    if (!password) next.password = 'Enter your password.';
+    if (!emailValue) next.email = 'Enter the email your invitation was sent to.';
+    if (!passwordValue) next.password = 'Enter your password.';
     setErrors(next);
     if (next.email || next.password) return;
     setPending(true);
     let error: Parameters<typeof authMessage>[0];
     try {
-      ({ error } = await authClient().signIn.email({ email: email.trim(), password }));
+      ({ error } = await authClient().signIn.email({ email: emailValue, password: passwordValue }));
     } catch (err) {
       setErrors({ form: thrownAuthMessage(err, 'Could not log in. Try again in a minute.') });
       setPending(false);
@@ -51,9 +58,10 @@ export default function LoginForm() {
           {notice}
         </p>
       )}
-      <form noValidate onSubmit={onSubmit} className="flex flex-col gap-6">
+      <form noValidate method="post" action="/login" onSubmit={onSubmit} className="flex flex-col gap-6">
         <TextInput
           id="email"
+          name="email"
           label="Email"
           type="email"
           value={email}
@@ -65,6 +73,7 @@ export default function LoginForm() {
         />
         <TextInput
           id="password"
+          name="password"
           label="Password"
           type="password"
           value={password}

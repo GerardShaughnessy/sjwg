@@ -21,6 +21,8 @@ export default defineConfig({
   integrations: [react(), sitemap({ filter: (page) => !PRIVATE.test(page) })],
   vite: {
     plugins: [tailwindcss()],
+    // Older iPhones (iOS 14 and up) still run the page scripts.
+    build: { target: ['safari14'] },
     // Pre-bundle the auth client so dev never serves a stale optimized dep for it.
     optimizeDeps: { include: ['@neondatabase/auth'] },
   },

@@ -89,9 +89,9 @@ describe('merged agreements', () => {
   it('needs a person to be sent', () => {
     expect(() => composeForSigning('officer-agreement')).toThrow();
   });
-  it('the officer agreement is final; the board agreement is a draft with the DRAFT notice', () => {
+  it('the officer and board agreements are final, with no DRAFT notice', () => {
     expect(getDocText('officer-agreement')).toMatchObject({ draft: false, version: '2026-11-29' });
-    expect(getDocText('board-agreement')!.draft).toBe(true);
+    expect(getDocText('board-agreement')).toMatchObject({ draft: false, version: '2026-11-30' });
     for (const d of ACCOUNT_DOCUMENTS) {
       const html = renderDocHtml(printableDoc(d));
       expect(html.includes(DRAFT_NOTICE)).toBe(d.draft);
