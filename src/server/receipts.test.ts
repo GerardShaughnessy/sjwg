@@ -65,7 +65,7 @@ describe('prayer-only levels give no goods or services', () => {
     expect(decideReceipt(30_000, tierForReceipt(level!.key, null)).kind).toBe('full');
   });
 
-  it('levels with a book or a token are still held until the value is set', () => {
+  it('levels with a book are still held until the value is set', () => {
     for (const key of ['apprentice', 'journeyman', 'foreman', 'master']) {
       expect(decideReceipt(2_000_000, tierForReceipt(key, row(key))).kind).toBe('pending_review');
       // Even with no giving_tiers row seeded.
