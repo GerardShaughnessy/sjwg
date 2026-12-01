@@ -101,7 +101,11 @@ describe('help guide content', () => {
       const tail = md.slice(md.indexOf('## Questions for Greg'));
       expect(md.indexOf('## Questions for Greg')).toBeGreaterThan(0);
       expect(tail).not.toMatch(/\n## (?!Questions)/);
-      expect((tail.match(/Answer:/g) ?? []).length).toBe((tail.match(/^\d+\. /gm) ?? []).length);
+      const asked = (tail.match(/^\*\*\d+\.\*\* /gm) ?? []).length;
+      expect(asked).toBeGreaterThan(5);
+      expect((tail.match(/Answer:/g) ?? []).length).toBe(
+        (tail.match(/^\*\*\d+\.\*\* /gm) ?? []).length,
+      );
     }
   });
 });

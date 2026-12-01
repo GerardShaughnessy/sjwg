@@ -732,7 +732,8 @@ function questionsMarkdown(onlyWho = false): string[] {
     'These are the things the guide had to guess at, or that the software does not settle. Please write your answer under each one. We will update the portal Help from your answers.',
     '',
   ];
-  list.forEach((x, i) => out.push(`${i + 1}. ${x.q}`, '', '   Answer:', ''));
+  // Bold numbers, not a list, so Google Docs keeps the count across the Answer lines.
+  list.forEach((x, i) => out.push(`**${i + 1}.** ${x.q}`, '', 'Answer:', ''));
   return out;
 }
 
