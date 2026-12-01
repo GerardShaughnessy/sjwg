@@ -113,6 +113,13 @@
       "when": 1796085022234,
       "tag": "0015_contact_display",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796085756276,
+      "tag": "0016_directory_messages",
+      "breakpoints": true
     }
   ]
 }

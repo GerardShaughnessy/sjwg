@@ -96,7 +96,7 @@ export const members = pgTable(
     /**
      * What the tradesman chose to show on his public listing, to visitors who
      * affirm the directory terms: 'phone', 'email', 'both', or 'none'
-     * (contact through the Guild). Only he can change it. See src/lib/contact.ts.
+     * (visitors can still send a message through the site). Only he can change it. See src/lib/contact.ts.
      */
     contactDisplay: text('contact_display').$type<ContactDisplay>().notNull().default('none'),
     sortOrder: integer('sort_order').notNull().default(0),
@@ -659,8 +659,9 @@ export const directoryAffirmations = pgTable(
     email: text('email').notNull(),
     /** The date the visitor typed on the form. */
     signedDate: date('signed_date').notNull(),
-    isCatholic: boolean('is_catholic').notNull(),
-    /** For visitors who are not practising Catholics: how their values align. */
+    /** Asked on older versions of the gate only. Null from the 2026-11-30 terms on. */
+    isCatholic: boolean('is_catholic'),
+    /** Asked on older versions of the gate only: how a visitor's values align. Empty from then on. */
     alignmentNote: text('alignment_note').notNull().default(''),
     /** Hash of the exact terms text affirmed, so a wording change is traceable. */
     termsVersion: text('terms_version').notNull(),
@@ -669,6 +670,30 @@ export const directoryAffirmations = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index('directory_affirmations_email_idx').on(sql`lower(${t.email})`)],
+);
+
+/* ------------------------------------------------------ directory messages */
+/**
+ * One row per message a directory visitor sent a tradesman through the site.
+ * Only what the abuse limits need: who it went to, a hash of the visitor's
+ * email, a hash of their address, and when. The message itself is never stored.
+ */
+export const directoryMessages = pgTable(
+  'directory_messages',
+  {
+    id: id(),
+    memberId: uuid('member_id')
+      .notNull()
+      .references(() => members.id, { onDelete: 'cascade' }),
+    visitorEmailHash: text('visitor_email_hash').notNull(),
+    ipHash: text('ip_hash'),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index('directory_messages_created_idx').on(t.createdAt),
+    index('directory_messages_member_idx').on(t.memberId, t.createdAt),
+    index('directory_messages_email_idx').on(t.visitorEmailHash, t.createdAt),
+  ],
 );
 
 /* ------------------------------------------------------- aid applications */

@@ -18,6 +18,8 @@ interface Props {
   contacts?: Record<string, MemberContact>;
   /** Ids of tradesmen with approved, unexpired proof of insurance. Only the yes or no. */
   insured?: string[];
+  /** Ids of public tradesmen who can receive a message through the site. Only the yes or no. */
+  messageable?: string[];
 }
 
 function readUrl(trades: string[], areas: string[]): Filters {
@@ -54,8 +56,10 @@ export default function DirectoryExplorer({
   areas,
   contacts = {},
   insured = [],
+  messageable = [],
 }: Props) {
   const insuredSet = new Set(insured);
+  const messageSet = new Set(messageable);
   const [f, setF] = useState<Filters>(DEFAULTS);
   const [ready, setReady] = useState(false);
   /* Random order, shuffled on each visit after mount (Directory Policy: no ranking). */
@@ -164,6 +168,7 @@ export default function DirectoryExplorer({
               headingLevel={2}
               contact={contacts[m.id] ?? null}
               insured={insuredSet.has(m.id)}
+              canMessage={messageSet.has(m.id)}
             />
           ))}
         </div>

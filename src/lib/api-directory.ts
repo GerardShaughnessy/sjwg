@@ -5,9 +5,17 @@ export interface AffirmPayload {
   fullName: string;
   email: string;
   signedDate: string;
-  catholic: 'catholic' | 'not-catholic' | '';
-  alignmentNote: string;
   affirm: Record<string, boolean>;
+  website: string;
+  formToken: string;
+}
+
+export interface MessagePayload {
+  memberId: string;
+  name: string;
+  email: string;
+  phone: string;
+  message: string;
   website: string;
   formToken: string;
 }
@@ -41,4 +49,5 @@ async function post<T>(path: string, data: unknown): Promise<T> {
 
 export const directory = {
   affirm: (payload: AffirmPayload) => post<{ ok: true }>('/api/directory/affirm', payload),
+  message: (payload: MessagePayload) => post<{ ok: true }>('/api/directory/message', payload),
 };

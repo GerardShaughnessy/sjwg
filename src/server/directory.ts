@@ -52,10 +52,12 @@ export const affirmSchema = z
       .string()
       .trim()
       .refine((v) => isNearToday(v), "Use today's date."),
-    catholic: z.enum(['catholic', 'not-catholic'], {
-      message: 'Choose the line that describes you.',
-    }),
-    alignmentNote: trimmed(2000, 'Keep this under 2000 characters.').default(''),
+    /**
+     * No longer asked: nobody is turned away for not being Catholic. An older
+     * page may still send these, so they are accepted and ignored.
+     */
+    catholic: z.unknown().optional(),
+    alignmentNote: z.unknown().optional(),
     affirm: z.record(z.string(), z.boolean()).default({}),
   })
   .superRefine((v, ctx) => {
@@ -67,13 +69,8 @@ export const affirmSchema = z
           message: 'Tick this box to continue.',
         });
     }
-    if (v.catholic === 'not-catholic' && !v.alignmentNote)
-      ctx.addIssue({
-        code: 'custom',
-        path: ['alignmentNote'],
-        message: 'Tell us how your values align.',
-      });
-  });
+  })
+  .transform(({ catholic: _c, alignmentNote: _a, ...rest }) => rest);
 
 export type AffirmInput = z.output<typeof affirmSchema>;
 

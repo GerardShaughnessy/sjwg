@@ -166,10 +166,11 @@ export default function ProfileEditor({ areas }: { areas: string[] }) {
     .join(' or ');
   const contactHint =
     draft.contactDisplay === 'none'
-      ? 'Visitors see "Contact through the Guild", and the Guild passes their message on to you.'
+      ? 'Neither: visitors can send you a message through the site. It arrives in your email and your address stays private until you reply.'
       : [
           shownParts.length > 0 && `Visitors would see ${shownParts.join(' and ')}.`,
           missing && `No ${missing} is on file, so none will show. Add a public one above.`,
+          'Visitors can also send you a message through the site.',
         ]
           .filter(Boolean)
           .join(' ');

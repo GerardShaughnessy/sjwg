@@ -7,9 +7,7 @@ import DirectoryExplorer from '@/components/members/DirectoryExplorer';
 import DirectoryGate from '@/components/members/DirectoryGate';
 import { getTrades, getAreas } from '@/lib/trades';
 import {
-  AFFIRMATIONS_FIRST,
-  AFFIRMATIONS_REST,
-  CATHOLIC_STATUS,
+  AFFIRMATIONS,
   DIRECTORY_CITATION,
   DIRECTORY_INTRO,
   DIRECTORY_INTRO_CLOSING,
@@ -46,6 +44,8 @@ const areas = getAreas(members);
 let contacts: Record<string, DirectoryContact> = {};
 /** Ids only: the Insured badge is a yes or no, never the document. */
 let insured: string[] = [];
+/** Ids only: who can receive a message through the site, never their address. */
+let messageable: string[] = [];
 if (affirmed) {
   try {
     const { listDirectoryContacts } = await import('@/server/db/queries/directory');
@@ -60,6 +60,13 @@ if (affirmed) {
   } catch (err) {
     console.warn('[directory] insurance status unavailable', (err as Error).message);
     insured = [];
+  }
+  try {
+    const { listMessageableMemberIds } = await import('@/server/db/queries/directory');
+    messageable = await listMessageableMemberIds();
+  } catch (err) {
+    console.warn('[directory] message availability unavailable', (err as Error).message);
+    messageable = [];
   }
 }
 ---
@@ -140,13 +147,7 @@ if (affirmed) {
               <p class="mt-3">{t}</p>
             ))}
             <ul class="mt-4 list-disc space-y-2 pl-5">
-              {AFFIRMATIONS_FIRST.map((a) => (
-                <li>{a.text}</li>
-              ))}
-              <li>
-                {CATHOLIC_STATUS.catholic} Or: {CATHOLIC_STATUS.notCatholic}
-              </li>
-              {AFFIRMATIONS_REST.map((a) => (
+              {AFFIRMATIONS.map((a) => (
                 <li>{a.text}</li>
               ))}
             </ul>
@@ -171,6 +172,7 @@ if (affirmed) {
           areas={areas}
           contacts={contacts}
           insured={insured}
+          messageable={messageable}
         />
       </>
     ) : (
@@ -178,11 +180,7 @@ if (affirmed) {
         client:load
         heading={GATE_HEADING}
         gateText={GATE_TEXT}
-        first={AFFIRMATIONS_FIRST}
-        rest={AFFIRMATIONS_REST}
-        catholicLabel={CATHOLIC_STATUS.catholic}
-        notCatholicLabel={CATHOLIC_STATUS.notCatholic}
-        alignmentPrompt={CATHOLIC_STATUS.alignmentPrompt}
+        affirmations={AFFIRMATIONS}
         pledgeUrl={ETHICAL_PLEDGE_URL}
         today={chicagoToday()}
       />

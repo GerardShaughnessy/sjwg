@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { ApiError } from '@/lib/api';
 import { directory } from '@/lib/api-directory';
 import { isEmail, required } from '@/lib/validate';
-import { FormStatus, PrimaryButton, TextArea, TextInput } from '@/components/forms/fields';
+import { FormStatus, PrimaryButton, TextInput } from '@/components/forms/fields';
 import { useFormToken } from '@/lib/form-token';
 
 type Affirmation = { id: string; text: string };
@@ -10,11 +10,7 @@ type Affirmation = { id: string; text: string };
 interface Props {
   heading: string;
   gateText: string[];
-  first: Affirmation[];
-  rest: Affirmation[];
-  catholicLabel: string;
-  notCatholicLabel: string;
-  alignmentPrompt: string;
+  affirmations: Affirmation[];
   pledgeUrl: string;
   /** YYYY-MM-DD in America/Chicago, from the server. */
   today: string;
@@ -25,10 +21,8 @@ interface Props {
  * signed cookie and the page reloads into the directory.
  */
 export default function DirectoryGate(p: Props) {
-  const all = [...p.first, ...p.rest];
+  const all = p.affirmations;
   const [affirm, setAffirm] = useState<Record<string, boolean>>({});
-  const [catholic, setCatholic] = useState<'' | 'catholic' | 'not-catholic'>('');
-  const [note, setNote] = useState('');
   const [v, setV] = useState({ fullName: '', signedDate: p.today, email: '' });
   const [honey, setHoney] = useState('');
   const formToken = useFormToken('directory');
@@ -42,10 +36,6 @@ export default function DirectoryGate(p: Props) {
   function validate() {
     const e: Record<string, string> = {};
     for (const a of all) if (!affirm[a.id]) e[`affirm.${a.id}`] = 'Tick this box to continue.';
-    if (!catholic) e.catholic = 'Choose the line that describes you.';
-    if (catholic === 'not-catholic' && !required(note))
-      e.alignmentNote = 'Tell us how your values align.';
-    if (note.length > 2000) e.alignmentNote = 'Keep this under 2000 characters.';
     if (!required(v.fullName)) e.fullName = 'Your full name.';
     if (!/^\d{4}-\d{2}-\d{2}$/.test(v.signedDate)) e.signedDate = "Use today's date.";
     if (!isEmail(v.email)) e.email = 'That email does not look right, like name@example.com.';
@@ -72,8 +62,6 @@ export default function DirectoryGate(p: Props) {
     try {
       await directory.affirm({
         ...v,
-        catholic,
-        alignmentNote: catholic === 'not-catholic' ? note : '',
         affirm,
         website: honey,
         formToken: await formToken.ensure(),
@@ -118,27 +106,6 @@ export default function DirectoryGate(p: Props) {
     );
   };
 
-  const radio = (value: 'catholic' | 'not-catholic', label: string) => {
-    const rid = value === 'catholic' ? 'dir-catholic' : 'dir-catholic-no';
-    return (
-      <label
-        htmlFor={rid}
-        className={`flex cursor-pointer items-start gap-4 px-3 py-3 ${catholic === value ? 'bg-paper' : ''}`}
-      >
-        <input
-          type="radio"
-          id={rid}
-          name="dir-catholic"
-          value={value}
-          checked={catholic === value}
-          onChange={() => setCatholic(value)}
-          className="accent-brick mt-1 h-5 w-5 shrink-0"
-        />
-        <span className="font-sans text-[1.0625rem] leading-snug">{label}</span>
-      </label>
-    );
-  };
-
   return (
     <section aria-labelledby="dir-gate-heading" className="max-w-[72ch]">
       <h2 id="dir-gate-heading" className="text-h2 font-serif">
@@ -151,40 +118,7 @@ export default function DirectoryGate(p: Props) {
       ))}
       <form ref={formRef} noValidate onSubmit={onSubmit} className="mt-8 flex flex-col gap-6">
         <ul className="border-mortar border-t">
-          {p.first.map(box)}
-          <li className="border-mortar border-b py-3">
-            <fieldset
-              aria-describedby={errors.catholic ? 'dir-catholic-error' : undefined}
-              aria-invalid={errors.catholic ? true : undefined}
-            >
-              <legend className="sr-only">Your Catholic status</legend>
-              {radio('catholic', p.catholicLabel)}
-              {radio('not-catholic', p.notCatholicLabel)}
-            </fieldset>
-            {errors.catholic && (
-              <p
-                id="dir-catholic-error"
-                role="alert"
-                className="text-brick px-3 font-sans text-[0.95rem] font-semibold"
-              >
-                {errors.catholic}
-              </p>
-            )}
-            {catholic === 'not-catholic' && (
-              <div className="mt-3 px-3 pb-2">
-                <TextArea
-                  id="dir-alignmentNote"
-                  label={p.alignmentPrompt}
-                  value={note}
-                  maxLength={2000}
-                  required
-                  error={errors.alignmentNote}
-                  onChange={(e) => setNote(e.target.value)}
-                />
-              </div>
-            )}
-          </li>
-          {p.rest.map(box)}
+          {all.map(box)}
         </ul>
 
         <p className="font-sans">

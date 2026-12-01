@@ -8,7 +8,8 @@ export type ContactFields = {
 
 /**
  * What a tradesman chose to show on his public directory listing. Only he can
- * choose it (his consent). 'none' means visitors contact him through the Guild.
+ * choose it (his consent). 'none' shows neither; visitors can still send a
+ * message through the site, which arrives by email (see directory-message.ts).
  * Stored in members.contact_display; members.show_contact mirrors it
  * (true unless 'none') for older code.
  */
@@ -19,7 +20,7 @@ export const CONTACT_DISPLAY_LABELS: Record<ContactDisplay, string> = {
   phone: 'Phone only',
   email: 'Email only',
   both: 'Phone and email',
-  none: 'Neither (contact through the Guild)',
+  none: 'Neither (visitors can send a message)',
 };
 
 export function isContactDisplay(v: unknown): v is ContactDisplay {

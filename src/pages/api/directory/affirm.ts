@@ -55,15 +55,15 @@ export const POST: APIRoute = route(async (ctx) => {
     );
   if (byIp >= 10 || byEmail >= 5)
     throw badRequest('Too many tries. Wait a while and try again, or email hello@sjwg.org.');
-  const notCatholic = data.catholic === 'not-catholic';
   await db()
     .insert(directoryAffirmations)
     .values({
       fullName: data.fullName,
       email: data.email,
       signedDate: data.signedDate,
-      isCatholic: !notCatholic,
-      alignmentNote: notCatholic ? data.alignmentNote : '',
+      // Not asked any more. Older rows keep their answer; new ones store none.
+      isCatholic: null,
+      alignmentNote: '',
       termsVersion: DIRECTORY_TERMS_VERSION,
       ipHash,
       userAgent: (ctx.request.headers.get('user-agent') ?? '').slice(0, 300) || null,

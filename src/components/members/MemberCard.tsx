@@ -1,10 +1,13 @@
+import { useEffect, useRef, useState } from 'react';
 import type { Member } from '@/lib/types';
 import { INSURED_BADGE, INSURED_HINT } from '@/lib/insurance';
+import MessageForm from './MessageForm';
 
 /**
  * What a tradesman chose to show to visitors who affirmed the directory terms
- * (phone, email, or both). A blank one is left out; with neither, the card
- * offers "Contact through the Guild". See directoryContactFor in lib/contact.
+ * (phone, email, or both). A blank one is left out. With neither, the card
+ * offers only "Send a message" when the tradesman can receive one, and
+ * otherwise nothing. See directoryContactFor in lib/contact.
  */
 export type MemberContact = { phone: string; email: string };
 
@@ -27,6 +30,7 @@ export default function MemberCard({
   headingLevel = 3,
   contact = null,
   insured = false,
+  canMessage = false,
 }: {
   member: Member;
   compact?: boolean;
@@ -35,10 +39,32 @@ export default function MemberCard({
   contact?: MemberContact | null;
   /** Approved, unexpired proof of general liability insurance. A yes or no, never the document. */
   insured?: boolean;
+  /**
+   * The gated directory only: this public tradesman has an email on file, so
+   * visitors may send a message through the site. A yes or no, never the address.
+   */
+  canMessage?: boolean;
 }) {
   const Heading = headingLevel === 2 ? 'h2' : 'h3';
+  const [open, setOpen] = useState(false);
+  const toggleRef = useRef<HTMLButtonElement>(null);
   const linkCls =
     'decoration-brass hover:decoration-charcoal font-sans text-[0.95rem] font-semibold underline decoration-2 underline-offset-4';
+  const phone = contact?.phone ?? '';
+  const email = contact?.email ?? '';
+  const shows = Boolean(phone || email);
+  const closed = useRef(false);
+  const close = () => {
+    closed.current = true;
+    setOpen(false);
+  };
+  // Back to the button that opened the form once it closes.
+  useEffect(() => {
+    if (!open && closed.current) {
+      closed.current = false;
+      toggleRef.current?.focus();
+    }
+  }, [open]);
   return (
     <article
       className="border-mortar grid grid-cols-[4.5rem_1fr] gap-x-4 gap-y-2 border-t py-5 sm:grid-cols-[6rem_1fr] sm:gap-x-6"
@@ -77,6 +103,33 @@ export default function MemberCard({
           <p className="text-brick font-sans text-[0.95rem] font-semibold">{member.trade}</p>
           {insured && <InsuredBadge />}
         </div>
+        {shows && (
+          <p className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+            {phone && (
+              <a
+                href={telHref(phone)}
+                className={`${linkCls} whitespace-nowrap`}
+                aria-label={`Call ${member.name} at ${phone}`}
+              >
+                {phone}
+              </a>
+            )}
+            {phone && email && (
+              <span aria-hidden="true" className="text-ash font-sans">
+                ·
+              </span>
+            )}
+            {email && (
+              <a
+                href={`mailto:${email}`}
+                className={`${linkCls} min-w-0 [overflow-wrap:anywhere]`}
+                aria-label={`Email ${member.name} at ${email}`}
+              >
+                {email}
+              </a>
+            )}
+          </p>
+        )}
         {(member.areas.length > 0 || member.yearsInTrade > 0) && (
           <p className="text-ash mt-1 font-sans text-[0.95rem]">
             {[
@@ -91,35 +144,37 @@ export default function MemberCard({
         {!compact && member.bio && (
           <p className="mt-2 max-w-[60ch] font-serif leading-relaxed italic">“{member.bio}”</p>
         )}
-        <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">
-          {contact && (contact.phone || contact.email) ? (
-            <>
-              {contact.phone && (
-                <a
-                  href={telHref(contact.phone)}
-                  className={linkCls}
-                  aria-label={`Call ${member.name} at ${contact.phone}`}
-                >
-                  {contact.phone}
-                </a>
-              )}
-              {contact.email && (
-                <a
-                  href={`mailto:${contact.email}`}
-                  className={`${linkCls} break-all`}
-                  aria-label={`Email ${member.name} at ${contact.email}`}
-                >
-                  {contact.email}
-                </a>
-              )}
-            </>
-          ) : (
-            <a href="/contact" className={linkCls}>
-              Contact through the Guild
-            </a>
-          )}
-        </div>
+        {canMessage && !open && (
+          <div className="mt-3">
+            {shows ? (
+              <button
+                ref={toggleRef}
+                type="button"
+                onClick={() => setOpen(true)}
+                aria-expanded={false}
+                className="decoration-brass hover:decoration-charcoal text-charcoal font-sans text-[0.95rem] font-medium underline decoration-1 underline-offset-4"
+              >
+                Send a message
+              </button>
+            ) : (
+              <button
+                ref={toggleRef}
+                type="button"
+                onClick={() => setOpen(true)}
+                aria-expanded={false}
+                className="border-charcoal hover:bg-charcoal hover:text-paper inline-flex min-h-[2.75rem] items-center border-2 px-4 py-2 font-sans text-[0.95rem] leading-none font-semibold"
+              >
+                Send a message
+              </button>
+            )}
+          </div>
+        )}
       </div>
+      {canMessage && open && (
+        <div className="col-span-2 mt-2">
+          <MessageForm memberId={member.id} memberName={member.name} onClose={close} />
+        </div>
+      )}
     </article>
   );
 }

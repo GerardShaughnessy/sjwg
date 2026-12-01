@@ -8,15 +8,19 @@ import {
   profileUpdateSchema,
   requestedContactDisplay,
 } from './directory';
-import { AFFIRMATION_IDS, DIRECTORY_TERMS_VERSION } from '@/config/directory-terms';
+import * as terms from '@/config/directory-terms';
+import {
+  AFFIRMATIONS,
+  AFFIRMATION_IDS,
+  DIRECTORY_TERMS_VERSION,
+  termsText,
+} from '@/config/directory-terms';
 
 const allTrue = Object.fromEntries(AFFIRMATION_IDS.map((id) => [id, true]));
 const good = {
   fullName: 'Mary Smith',
   email: 'Mary@Example.com',
   signedDate: chicagoToday(),
-  catholic: 'catholic',
-  alignmentNote: '',
   affirm: allTrue,
 };
 
@@ -36,19 +40,27 @@ describe('affirmSchema', () => {
     expect(affirmSchema.safeParse({ ...good, affirm: {} }).success).toBe(false);
   });
 
-  it('requires a note when not Catholic, under 2000 characters', () => {
-    const base = { ...good, catholic: 'not-catholic' };
-    expect(affirmSchema.safeParse(base).success).toBe(false);
-    expect(affirmSchema.safeParse({ ...base, alignmentNote: 'We share the values.' }).success).toBe(
-      true,
-    );
-    expect(affirmSchema.safeParse({ ...base, alignmentNote: 'x'.repeat(2001) }).success).toBe(
-      false,
-    );
+  it('never asks whether the visitor is Catholic', () => {
+    // Nothing about Catholic status is required.
+    expect(affirmSchema.safeParse(good).success).toBe(true);
+    // An older page that still sends the old answers is accepted, and they are dropped.
+    for (const old of [
+      { catholic: 'catholic', alignmentNote: '' },
+      { catholic: 'not-catholic', alignmentNote: '' },
+      { catholic: 'not-catholic', alignmentNote: 'x'.repeat(5000) },
+    ]) {
+      const r = affirmSchema.safeParse({ ...good, ...old });
+      expect(r.success).toBe(true);
+      if (r.success) {
+        expect(r.data).not.toHaveProperty('catholic');
+        expect(r.data).not.toHaveProperty('alignmentNote');
+        expect(r.data.fullName).toBe('Mary Smith');
+        expect(r.data.email).toBe('mary@example.com');
+      }
+    }
   });
 
-  it('requires a Catholic status, a name and a valid email', () => {
-    expect(affirmSchema.safeParse({ ...good, catholic: '' }).success).toBe(false);
+  it('requires a name and a valid email', () => {
     expect(affirmSchema.safeParse({ ...good, fullName: '  ' }).success).toBe(false);
     expect(affirmSchema.safeParse({ ...good, email: 'nope' }).success).toBe(false);
   });
@@ -73,6 +85,23 @@ describe('affirmSchema', () => {
 describe('DIRECTORY_TERMS_VERSION', () => {
   it('is 16 hex characters', () => {
     expect(DIRECTORY_TERMS_VERSION).toMatch(/^[0-9a-f]{16}$/);
+  });
+});
+
+describe('directory terms', () => {
+  it('no longer ask for Catholic status', () => {
+    const text = termsText();
+    expect(text).not.toMatch(/I am (not )?a (baptized|confirmed)/);
+    expect(text).not.toContain('Please state how you');
+    expect(Object.keys(terms)).not.toContain('CATHOLIC_STATUS');
+  });
+  it('include the price-shopping affirmation, right after the common good one', () => {
+    const ids = AFFIRMATIONS.map((a) => a.id);
+    expect(ids.indexOf('notShopping')).toBe(ids.indexOf('commonGood') + 1);
+    expect(AFFIRMATIONS.find((a) => a.id === 'notShopping')?.text).toBe(
+      "I am not using this directory to shop for the lowest price or to compare services. I understand it lists Catholic tradesmen who share the Guild's values, and that the Guild does not recommend or guarantee anyone or take part in any agreement I make.",
+    );
+    expect(new Set(ids).size).toBe(ids.length);
   });
 });
 

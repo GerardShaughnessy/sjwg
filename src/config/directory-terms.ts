@@ -59,26 +59,22 @@ export const GATE_TEXT: string[] = [
 
 export type Affirmation = { id: string; text: string };
 
-/** Shown before the Catholic status question. */
-export const AFFIRMATIONS_FIRST: Affirmation[] = [
+/**
+ * The affirmations, in order. Nobody is asked whether they are Catholic: the
+ * directory is open to anyone who reads and affirms these.
+ */
+export const AFFIRMATIONS: Affirmation[] = [
   {
     id: 'readAgree',
     text: 'I have read and agree with the aforementioned content relevant to these affirmations.',
   },
-];
-
-export const CATHOLIC_STATUS = {
-  catholic: 'I am a baptized, confirmed, and practising Catholic.',
-  notCatholic: 'I am not a confirmed or practising Catholic.',
-  alignmentPrompt:
-    'Please state how you, your business, or your organization might have aligned values and why you intend to support a local Catholic community.',
-} as const;
-
-/** Shown after the Catholic status question. */
-export const AFFIRMATIONS_REST: Affirmation[] = [
   {
     id: 'commonGood',
     text: 'My primary intent is not merely shopping for the best price or services, but supporting the common good by potentially commissioning a business whose values I agree with.',
+  },
+  {
+    id: 'notShopping',
+    text: 'I am not using this directory to shop for the lowest price or to compare services. I understand it lists Catholic tradesmen who share the Guild\'s values, and that the Guild does not recommend or guarantee anyone or take part in any agreement I make.',
   },
   {
     id: 'goodFaith',
@@ -102,7 +98,7 @@ export const AFFIRMATIONS_REST: Affirmation[] = [
   },
 ];
 
-export const AFFIRMATION_IDS = [...AFFIRMATIONS_FIRST, ...AFFIRMATIONS_REST].map((a) => a.id);
+export const AFFIRMATION_IDS = AFFIRMATIONS.map((a) => a.id);
 
 export const ETHICAL_PLEDGE_URL = '/documents/ethical-pledge';
 
@@ -111,11 +107,7 @@ export function termsText(): string {
   return [
     GATE_HEADING,
     ...GATE_TEXT,
-    ...AFFIRMATIONS_FIRST.map((a) => a.text),
-    CATHOLIC_STATUS.catholic,
-    CATHOLIC_STATUS.notCatholic,
-    CATHOLIC_STATUS.alignmentPrompt,
-    ...AFFIRMATIONS_REST.map((a) => a.text),
+    ...AFFIRMATIONS.map((a) => a.text),
   ].join('\n');
 }
 
