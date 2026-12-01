@@ -3,6 +3,7 @@ import { getCollection } from 'astro:content';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import PageHeader from '@/components/ui/PageHeader.astro';
 import Banner from '@/components/ui/Banner.astro';
+import Button from '@/components/ui/Button.astro';
 import DirectoryExplorer from '@/components/members/DirectoryExplorer';
 import DirectoryGate from '@/components/members/DirectoryGate';
 import { getTrades, getAreas } from '@/lib/trades';
@@ -73,13 +74,30 @@ if (affirmed) {
 
 <BaseLayout
   title="Tradesman directory"
-  description="Practising Catholic tradesmen in the St. Louis area, welcomed by the St. Joseph the Worker Guild and asked to keep its Ethical Pledge, who are open to considering charity work. By trade and area served. No fees; you hire directly."
+  description="Practising Catholic tradesmen in the St. Louis area, listed by the St. Joseph the Worker Guild after taking its Ethical Pledge, so families, parishes, and schools the Guild serves can find tradesmen open to charitable and discounted work."
 >
   <PageHeader
     title="Tradesman Directory"
-    lede="Every tradesman listed here has been welcomed by the Guild and is asked to keep the Ethical Pledge. All are practising Catholics open to considering charity work. Listings marked Insured have shown proof of general liability insurance to the Guild. Listings appear in random order."
+    lede="This is the Guild's roster of practising Catholic tradesmen who have taken its Ethical Pledge and are listed so the Guild can call on them for charity work. It is also open to the public. Listings marked Insured have shown proof of general liability insurance to the Guild. Listings appear in random order."
   />
   <div class="wrap py-10 md:py-14">
+    <aside
+      aria-labelledby="dir-request-heading"
+      class="mb-10 flex max-w-[72ch] flex-col gap-4 border-l-4 border-brick bg-paper p-5 md:flex-row md:items-center md:justify-between md:p-6"
+    >
+      <div>
+        <h2 id="dir-request-heading" class="font-serif text-[1.35rem] leading-snug">
+          Need help you can't afford?
+        </h2>
+        <p class="mt-1 font-sans text-[0.95rem] leading-relaxed">
+          Families, parishes, schools, and tradesmen facing a medical crisis can ask the Guild for
+          help. Each request is reviewed case by case.
+        </p>
+      </div>
+      <Button href="/request" class="shrink-0">
+        Request help
+      </Button>
+    </aside>
     {affirmed ? (
       <details class="dir-intro mb-10 max-w-[72ch]">
         <summary class="cursor-pointer font-sans font-semibold">
@@ -186,13 +204,7 @@ if (affirmed) {
       />
     )}
 
-    <p class="mt-10 max-w-[60ch] font-sans text-[0.95rem] leading-relaxed text-ash">
-      Need help you cannot afford?{' '}
-      <a href="/request" class="font-semibold text-charcoal">
-        The Guild offers financial assistance case by case.
-      </a>
-    </p>
-    <p class="mt-4 max-w-[60ch] font-sans text-[0.85rem] leading-relaxed text-ash">
+    <p class="mt-10 max-w-[60ch] font-sans text-[0.85rem] leading-relaxed text-ash">
       Many of the tradesmen listed belong to, or work alongside, the local unions. If you already
       have a union contractor you trust, keep working with them. We are glad to work beside the
       locals, not against them.

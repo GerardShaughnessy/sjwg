@@ -12,7 +12,7 @@ import { createHash } from 'node:crypto';
 
 /* ------------------------------------------------------------------ intro */
 export const DIRECTORY_INTRO: string[] = [
-  'As Catholics, we believe that the marketplace is not separate from the moral life of society. Indeed, it is one of the surest places it is lived out every day, when men and women go to work. As Catholics, we cannot meaningfully promote a Catholic understanding of economic life while leaving Catholic consumers, families, parishes, schools, and institutions without a practical way to identify and support businesses that endeavor to conduct themselves according to Catholic principles.',
+  'As Catholics, we believe that the marketplace is not separate from the moral life of society. Indeed, it is one of the surest places it is lived out every day, when men and women go to work. This directory is the Guild\'s roster of Catholic tradesmen who have taken its Ethical Pledge. It exists for two reasons: so that families, parishes, schools, and others the Guild serves can find tradesmen open to charitable and discounted work, and to make visible the Church\'s teaching on the dignity of work.',
   "More specifically, we aim to strengthen the Catholic community by advancing the Church's social teaching along four principles.",
 ];
 
@@ -32,7 +32,7 @@ export const DIRECTORY_PRINCIPLES: { title: string; body: string[] }[] = [
   {
     title: 'Subsidiarity',
     body: [
-      'A well-ordered society needs businesses that may act in accordance with their state in life, respective towards their role in society. Small, family-owned, and local businesses promote the common good in their very nature. They serve as a bulwark against centralization, cartels, and monopolization by means of innovative, uncentralized competition. They make the means of production more readily available in the hands of the common man. Widespread business ownership is essential to passing skills and opportunities down to the posterity of those who own their businesses. A society without this order is what the Catholic distributist Hilaire Belloc calls a "servile state." This is a condition to be avoided at all costs.',
+      'A well-ordered society needs businesses that may act in accordance with their state in life, respective towards their role in society. Small, family-owned, and local work promotes the common good in its very nature, and it is how skills are passed down to the next generation.',
     ],
   },
   {
@@ -53,7 +53,7 @@ export const DIRECTORY_CITATION =
 export const GATE_HEADING = 'For directory access, please read and affirm the following';
 
 export const GATE_TEXT: string[] = [
-  'As such, the Guild has done its part in promoting the common good of the Catholic community by organizing a directory of confirmed, practising Catholic tradesmen who have pledged to live out their faith in their work, their businesses, their families, and their communities. In viewing this directory, you may be participating in the fostering of our Catholic community, should you decide to commission a tradesman for services.',
+  'As such, the Guild has done its part in promoting the common good of the Catholic community by organizing a directory of practising Catholic tradesmen who have taken its Ethical Pledge to live out their faith in their work, their businesses, their families, and their communities. Many are open to charitable or discounted work for those the Guild serves.',
   'The primary function of this directory is not to incur private benefit to any individual, business, or organization. The intent is to strengthen our Catholic community. As a potential participant in this community, please read and affirm the following below.',
 ];
 
@@ -70,7 +70,7 @@ export const AFFIRMATIONS: Affirmation[] = [
   },
   {
     id: 'commonGood',
-    text: 'My primary intent is not merely shopping for the best price or services, but supporting the common good by potentially commissioning a business whose values I agree with.',
+    text: 'My primary intent is not merely shopping for the best price or services, but supporting the common good and the Church\'s teaching on the dignity of work.',
   },
   {
     id: 'notShopping',
@@ -78,7 +78,7 @@ export const AFFIRMATIONS: Affirmation[] = [
   },
   {
     id: 'goodFaith',
-    text: 'I intend to act in good faith, transparency, reason, and understanding, and to be a good steward over those whom I commission.',
+    text: 'I intend to act in good faith, transparency, reason, and understanding, and to be a good steward toward any tradesman I work with.',
   },
   {
     id: 'noEmployment',
