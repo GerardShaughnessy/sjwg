@@ -104,7 +104,7 @@ export default function MemberCard({
           {insured && <InsuredBadge />}
         </div>
         {shows && (
-          <p className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+          <p className="mt-1 flex flex-wrap items-baseline gap-x-5 gap-y-1">
             {phone && (
               <a
                 href={telHref(phone)}
@@ -113,11 +113,6 @@ export default function MemberCard({
               >
                 {phone}
               </a>
-            )}
-            {phone && email && (
-              <span aria-hidden="true" className="text-ash font-sans">
-                ·
-              </span>
             )}
             {email && (
               <a
