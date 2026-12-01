@@ -124,7 +124,7 @@ export default function MessageForm({
         </h3>
         <p className="text-ash mt-1 font-sans text-[0.95rem] leading-snug">
           It goes to {first} by email, with your name and email so they can reply to you directly.
-          The Guild does not keep a copy.
+          The Guild does not keep your message.
         </p>
       </div>
       <div className="grid gap-5 sm:grid-cols-2">

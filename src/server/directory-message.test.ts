@@ -7,6 +7,10 @@ import {
   messageSubject,
   relayDirectoryMessage,
   visitorEmailHash,
+  MESSAGE_LOG_SUBJECT,
+  LIMIT_MESSAGES,
+  NOT_AVAILABLE,
+  type MessageBreach,
   type MessageCounts,
   type RecipientRow,
   type RelayDeps,
@@ -34,14 +38,24 @@ const recipient = (over: Partial<RecipientRow> = {}): RecipientRow => ({
 
 const zero: MessageCounts = { email: 0, ip: 0, member: 0, pair: 0, total: 0 };
 
-function setup(o: { row?: RecipientRow | null; counts?: Partial<MessageCounts>; cookie?: string }) {
+function setup(o: {
+  row?: RecipientRow | null;
+  breach?: Exclude<MessageBreach, null>;
+  cookie?: string;
+}) {
   const sent: Parameters<RelayDeps['send']>[0][] = [];
-  const recorded: Parameters<RelayDeps['record']>[0][] = [];
+  const reserved: Parameters<RelayDeps['reserve']>[0][] = [];
+  const released: string[] = [];
   const deps: RelayDeps = {
     findRecipient: vi.fn(async () => (o.row === undefined ? recipient() : o.row)),
-    countRecent: vi.fn(async () => ({ ...zero, ...o.counts })),
-    record: vi.fn(async (r) => {
-      recorded.push(r);
+    reserve: vi.fn(async (r) => {
+      reserved.push(r);
+      return o.breach
+        ? { ok: false as const, breach: o.breach }
+        : { ok: true as const, id: 'slot-1' };
+    }),
+    release: vi.fn(async (id: string) => {
+      released.push(id);
     }),
     send: vi.fn(async (m) => {
       sent.push(m);
@@ -55,7 +69,7 @@ function setup(o: { row?: RecipientRow | null; counts?: Partial<MessageCounts>; 
     },
     now: NOW,
   };
-  return { deps, sent, recorded };
+  return { deps, sent, reserved, released };
 }
 
 const body = (over: Record<string, unknown> = {}) => ({
@@ -128,30 +142,76 @@ describe('message limits', () => {
   it('never counts a missing address against the visitor', () => {
     expect(messageLimitBreach({ ...zero, ip: null, email: 1 })).toBeNull();
   });
-  it('refuses with 429 and sends nothing when a limit is reached', async () => {
-    for (const counts of [{ email: 3 }, { ip: 10 }, { member: 10 }, { pair: 1 }]) {
-      const { deps, sent, recorded } = setup({ counts });
+  it('refuses with 429 and sends nothing when the reservation is refused', async () => {
+    for (const breach of ['email', 'ip', 'member', 'pair', 'total'] as const) {
+      const { deps, sent, released } = setup({ breach });
       const err = await fail(relayDirectoryMessage(body(), 'iphash', deps));
       expect(err.status).toBe(429);
       expect(sent).toHaveLength(0);
-      expect(recorded).toHaveLength(0);
+      expect(released).toHaveLength(0);
     }
   });
-  it('counts by a hash of the visitor email, never the email itself', async () => {
-    const { deps, recorded } = setup({});
+  it('reserves by a hash of the visitor email, never the email itself', async () => {
+    const { deps, reserved } = setup({});
     await relayDirectoryMessage(body(), 'iphash', deps);
-    expect(deps.countRecent).toHaveBeenCalledWith(
-      expect.objectContaining({
+    expect(reserved).toEqual([
+      {
         memberId: MEMBER,
         emailHash: visitorEmailHash('mary@example.com'),
         ipHash: 'iphash',
-      }),
-    );
-    expect(recorded).toEqual([
-      { memberId: MEMBER, emailHash: visitorEmailHash('mary@example.com'), ipHash: 'iphash' },
+        since: new Date(NOW - 86_400_000),
+      },
     ]);
-    expect(JSON.stringify(recorded)).not.toContain('mary');
-    expect(JSON.stringify(recorded)).not.toContain('sink');
+    expect(JSON.stringify(reserved)).not.toContain('mary');
+    expect(JSON.stringify(reserved)).not.toContain('sink');
+  });
+  it('reserves before it sends, and keeps the row when the send succeeds', async () => {
+    const order: string[] = [];
+    const { deps, released } = setup({});
+    const reserve = deps.reserve;
+    const send = deps.send;
+    deps.reserve = vi.fn(async (r) => (order.push('reserve'), reserve(r)));
+    deps.send = vi.fn(async (m) => (order.push('send'), send(m)));
+    await relayDirectoryMessage(body(), 'iphash', deps);
+    expect(order).toEqual(['reserve', 'send']);
+    expect(released).toHaveLength(0);
+  });
+  it('releases the reserved row when the send fails, so it does not count', async () => {
+    const { deps, released } = setup({});
+    deps.send = vi.fn(async () => ({ status: 'failed' as const, error: 'down' }));
+    expect((await fail(relayDirectoryMessage(body(), null, deps))).status).toBe(503);
+    expect(released).toEqual(['slot-1']);
+  });
+  it('releases the reserved row when the send is skipped or throws', async () => {
+    const skipped = setup({});
+    skipped.deps.send = vi.fn(async () => ({ status: 'skipped' as const, error: 'no key' }));
+    expect((await fail(relayDirectoryMessage(body(), null, skipped.deps))).status).toBe(503);
+    expect(skipped.released).toEqual(['slot-1']);
+
+    const thrown = setup({});
+    thrown.deps.send = vi.fn(async () => {
+      throw new Error('boom');
+    });
+    await expect(relayDirectoryMessage(body(), null, thrown.deps)).rejects.toThrow('boom');
+    expect(thrown.released).toEqual(['slot-1']);
+  });
+  it('still answers 503 when releasing the row also fails', async () => {
+    const { deps } = setup({});
+    deps.send = vi.fn(async () => ({ status: 'failed' as const, error: 'down' }));
+    deps.release = vi.fn(async () => {
+      throw new Error('db down');
+    });
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect((await fail(relayDirectoryMessage(body(), null, deps))).status).toBe(503);
+    spy.mockRestore();
+  });
+  it('reserves nothing for a refused visitor or listing', async () => {
+    const gate = setup({ cookie: '' });
+    await fail(relayDirectoryMessage(body(), null, gate.deps));
+    const hidden = setup({ row: recipient({ public: false }) });
+    await fail(relayDirectoryMessage(body(), null, hidden.deps));
+    expect(gate.reserved).toHaveLength(0);
+    expect(hidden.reserved).toHaveLength(0);
   });
 });
 
@@ -199,7 +259,9 @@ describe('sending', () => {
     expect(m.email.text).toContain('Our kitchen sink leaks.');
     expect(m.email.text).toContain('Phone: 314-555-0100');
     expect(m.email.text).toContain(DIRECTORY_MESSAGE_FOOTER);
-    expect(m.email.html).toContain('Your email address was not shown to them. Reply only if you wish.');
+    expect(m.email.html).toContain(
+      'Your email address was not shown to them. Reply only if you wish.',
+    );
   });
   it('sends to the private email when there is no linked login', async () => {
     const { deps, sent } = setup({ row: recipient({ loginEmails: [] }) });
@@ -218,11 +280,13 @@ describe('sending', () => {
       expect(sent).toHaveLength(0);
     }
   });
-  it('records nothing when the email could not be sent', async () => {
-    const { deps, recorded } = setup({});
-    deps.send = vi.fn(async () => ({ status: 'failed' as const, error: 'down' }));
-    expect((await fail(relayDirectoryMessage(body(), null, deps))).status).toBe(503);
-    expect(recorded).toHaveLength(0);
+  it('speaks to visitors without assuming the tradesman is a man', () => {
+    for (const m of [...Object.values(LIMIT_MESSAGES), NOT_AVAILABLE])
+      expect(m).not.toMatch(/tradesman/i);
+  });
+  it('logs a generic subject, with no visitor name, while the email keeps it', () => {
+    expect(MESSAGE_LOG_SUBJECT).toBe('Directory message');
+    expect(MESSAGE_LOG_SUBJECT).not.toContain('Mary');
   });
   it('keeps a name or phone on one line, so the subject cannot be split', () => {
     const v = directoryMessageSchema.parse({
@@ -254,8 +318,8 @@ describe("the tradesman's email never reaches the visitor", () => {
     const cases: { o: Parameters<typeof setup>[0]; b?: Record<string, unknown> }[] = [
       { o: {} },
       { o: { row: recipient({ loginEmails: [] }) } },
-      { o: { counts: { email: 3 } } },
-      { o: { counts: { member: 10 } } },
+      { o: { breach: 'email' } },
+      { o: { breach: 'member' } },
       { o: { row: recipient({ public: false }) } },
       { o: { cookie: '' } },
       { o: {}, b: { email: 'bad' } },

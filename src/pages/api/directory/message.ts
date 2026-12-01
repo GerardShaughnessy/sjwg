@@ -3,11 +3,11 @@ import { badRequest, clientIp, json, rateLimit, readJson, route } from '@/server
 import { hashIp } from '@/server/refs';
 import { DIRECTORY_TERMS_VERSION } from '@/config/directory-terms';
 import { DIR_COOKIE, dirCookieSecret } from '@/server/directory-cookie';
-import { relayDirectoryMessage } from '@/server/directory-message';
+import { MESSAGE_LOG_SUBJECT, relayDirectoryMessage } from '@/server/directory-message';
 import {
-  countRecentMessages,
   findMessageRecipient,
-  recordDirectoryMessage,
+  releaseDirectoryMessage,
+  reserveDirectoryMessage,
 } from '@/server/db/queries/directory';
 import { sendEmail } from '@/server/email/send';
 import { directoryMessage } from '@/server/email/templates/directory';
@@ -27,8 +27,8 @@ export const POST: APIRoute = route(async (ctx) => {
     throw badRequest('Too many messages in a row. Wait a few minutes and try again.');
   const result = await relayDirectoryMessage(raw, hashIp(ip), {
     findRecipient: findMessageRecipient,
-    countRecent: countRecentMessages,
-    record: recordDirectoryMessage,
+    reserve: reserveDirectoryMessage,
+    release: releaseDirectoryMessage,
     buildEmail: directoryMessage,
     send: ({ to, replyTo, email, memberId }) =>
       sendEmail({
@@ -36,6 +36,8 @@ export const POST: APIRoute = route(async (ctx) => {
         replyTo,
         email,
         template: 'directory-message',
+        // email_log keeps no visitor name; the email itself still shows it.
+        logSubject: MESSAGE_LOG_SUBJECT,
         related: { type: 'member', id: memberId },
       }),
     dirCookie: {

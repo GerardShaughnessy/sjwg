@@ -10,6 +10,8 @@ export interface SendOptions {
   template: string;
   replyTo?: string;
   related?: { type: string; id: string };
+  /** Subject to write to email_log instead of the real one, e.g. to keep a name out of the log. */
+  logSubject?: string;
   /** Files to attach, e.g. a signed PDF. Resend takes a Buffer or base64 string. */
   attachments?: { filename: string; content: Buffer | string }[];
 }
@@ -56,7 +58,7 @@ export async function sendEmail(opts: SendOptions): Promise<SendResult> {
       .values({
         toEmail: [opts.to].flat().join(', '),
         template: opts.template,
-        subject: opts.email.subject,
+        subject: opts.logSubject ?? opts.email.subject,
         providerId: result.status === 'sent' ? result.id : null,
         status: result.status,
         error: result.status === 'sent' ? null : result.error,

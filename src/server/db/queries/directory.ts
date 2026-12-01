@@ -2,7 +2,14 @@ import { and, asc, eq, gt, gte, ne, sql } from 'drizzle-orm';
 import { db } from '../client';
 import { appUsers, directoryMessages, documents, members } from '../schema';
 import { directoryContactFor, toContactDisplay } from '@/lib/contact';
-import { messageAddress, type MessageCounts, type RecipientRow } from '../../directory-message';
+import {
+  MESSAGE_LIMITS,
+  messageAddress,
+  messageLimitBreach,
+  type MessageCounts,
+  type RecipientRow,
+  type Reservation,
+} from '../../directory-message';
 import { guildToday, insuredMemberIds, isInsured } from '@/lib/insurance';
 
 export type DirectoryContact = { phone: string; email: string };
@@ -134,41 +141,84 @@ export async function listMessageableMemberIds(): Promise<string[]> {
   return [...byId.values()].filter((r) => messageAddress(r)).map((r) => r.id);
 }
 
-/** Messages in the window: from this visitor email, this address, to this tradesman, and in all. */
-export async function countRecentMessages(o: {
+/** One advisory lock for every directory message reservation (an arbitrary constant). */
+const MESSAGE_LOCK_KEY = 7_311_204_501;
+
+/**
+ * Reserves a directory message: in one transaction, takes a global advisory
+ * lock, counts the window (this visitor email, this address, this tradesman,
+ * the pair, and all), and inserts the row only when every count is under its
+ * limit. The lock serializes concurrent reservations, so two requests cannot
+ * both see room for the last slot. Neon's HTTP driver runs a batch as one
+ * transaction; the lock is released when it commits. Volume is tiny (300 a
+ * day at most), so one global lock costs nothing and covers every limit.
+ */
+export async function reserveDirectoryMessage(o: {
   memberId: string;
   emailHash: string;
   ipHash: string | null;
   since: Date;
-}): Promise<MessageCounts> {
-  const t = directoryMessages;
-  const [r] = await db()
-    .select({
-      email: sql<number>`count(*) filter (where ${t.visitorEmailHash} = ${o.emailHash})::int`,
-      ip: o.ipHash
-        ? sql<number>`count(*) filter (where ${t.ipHash} = ${o.ipHash})::int`
-        : sql<null>`null`,
-      member: sql<number>`count(*) filter (where ${t.memberId} = ${o.memberId})::int`,
-      pair: sql<number>`count(*) filter (where ${t.memberId} = ${o.memberId} and ${t.visitorEmailHash} = ${o.emailHash})::int`,
-      total: sql<number>`count(*)::int`,
-    })
-    .from(t)
-    .where(gt(t.createdAt, o.since));
-  return {
-    email: r?.email ?? 0,
-    ip: o.ipHash ? (r?.ip ?? 0) : null,
-    member: r?.member ?? 0,
-    pair: r?.pair ?? 0,
-    total: r?.total ?? 0,
-  };
+}): Promise<Reservation> {
+  const l = MESSAGE_LIMITS;
+  const since = o.since.toISOString();
+  const [, res] = await db().batch([
+    db().execute(sql`select pg_advisory_xact_lock(${MESSAGE_LOCK_KEY}::bigint)`),
+    db().execute(sql`
+      with c as (
+        select
+          count(*) filter (where visitor_email_hash = ${o.emailHash})::int as email,
+          count(*) filter (where ip_hash = ${o.ipHash})::int as ip,
+          count(*) filter (where member_id = ${o.memberId})::int as member,
+          count(*) filter (where member_id = ${o.memberId} and visitor_email_hash = ${o.emailHash})::int as pair,
+          count(*)::int as total
+        from directory_messages
+        where created_at > ${since}::timestamptz
+      ),
+      ins as (
+        insert into directory_messages (member_id, visitor_email_hash, ip_hash)
+        select ${o.memberId}::uuid, ${o.emailHash}, ${o.ipHash}
+        from c
+        where c.pair < ${l.perPair}
+          and c.email < ${l.perEmail}
+          and (${o.ipHash}::text is null or c.ip < ${l.perIp})
+          and c.member < ${l.perMember}
+          and c.total < ${l.total}
+        returning id
+      )
+      select c.email, c.ip, c.member, c.pair, c.total, (select id from ins) as id from c
+    `),
+  ]);
+  const rows = (Array.isArray(res) ? res : (res as { rows: unknown[] }).rows) as {
+    email: number;
+    ip: number;
+    member: number;
+    pair: number;
+    total: number;
+    id: string | null;
+  }[];
+  return reservationFromRow(rows[0], o.ipHash !== null);
 }
 
-export async function recordDirectoryMessage(o: {
-  memberId: string;
-  emailHash: string;
-  ipHash: string | null;
-}): Promise<void> {
-  await db()
-    .insert(directoryMessages)
-    .values({ memberId: o.memberId, visitorEmailHash: o.emailHash, ipHash: o.ipHash });
+/** Turns the reservation statement's row into a Reservation. */
+export function reservationFromRow(
+  r:
+    | { email: number; ip: number; member: number; pair: number; total: number; id: string | null }
+    | undefined,
+  hasIp: boolean,
+): Reservation {
+  if (r?.id) return { ok: true, id: r.id };
+  const counts: MessageCounts = {
+    email: Number(r?.email ?? 0),
+    ip: hasIp ? Number(r?.ip ?? 0) : null,
+    member: Number(r?.member ?? 0),
+    pair: Number(r?.pair ?? 0),
+    total: Number(r?.total ?? 0),
+  };
+  // The insert was refused, so some limit was reached; name it for the visitor.
+  return { ok: false, breach: messageLimitBreach(counts) ?? 'total' };
+}
+
+/** Deletes a reserved row after a send failed, so it does not count. */
+export async function releaseDirectoryMessage(id: string): Promise<void> {
+  await db().delete(directoryMessages).where(eq(directoryMessages.id, id));
 }

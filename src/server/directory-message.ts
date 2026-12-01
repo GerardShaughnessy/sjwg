@@ -13,6 +13,10 @@ import type { SendResult } from './email/send';
  * reply-to, so the tradesman's address stays private until they reply. Only
  * the abuse-limit facts are stored (directory_messages), never the message.
  *
+ * Limits are race-safe: a row is reserved first, in one atomic step that also
+ * checks every limit, then the email is sent. A failed send releases the row,
+ * so it does not count.
+ *
  * The route passes the database and mail functions in, so the rules here are
  * tested without either.
  */
@@ -43,7 +47,7 @@ const oneLine = (max: number, msg: string) =>
     .refine((v) => v.length > 0, msg);
 
 export const directoryMessageSchema = z.object({
-  memberId: z.string().uuid('Choose a tradesman from the directory.'),
+  memberId: z.string().uuid('Choose a tradesman or tradeswoman from the directory.'),
   name: oneLine(120, 'Your name.'),
   email: z
     .string()
@@ -109,10 +113,10 @@ export function messageLimitBreach(c: MessageCounts, l = MESSAGE_LIMITS): Messag
 }
 
 export const LIMIT_MESSAGES: Record<Exclude<MessageBreach, null>, string> = {
-  pair: 'You already sent this tradesman a message today. Give them a day to reply.',
+  pair: 'You already sent this person a message today. Give them a day to reply.',
   email: 'You have sent several messages today. Please try again tomorrow.',
   ip: 'Several messages have come from this connection today. Please try again tomorrow.',
-  member: 'This tradesman has had several messages today. Please try again tomorrow.',
+  member: 'They have had several messages today. Please try again tomorrow.',
   total:
     'The directory is sending a lot of messages right now. Please try again later, or email hello@sjwg.org.',
 };
@@ -126,24 +130,31 @@ export function messageSubject(visitorName: string): string {
   return `A message from the Guild directory: ${visitorName}`;
 }
 
+/** The subject written to email_log for a relayed message: no visitor name. */
+export const MESSAGE_LOG_SUBJECT = 'Directory message';
+
 export const NOT_AVAILABLE =
-  'This tradesman cannot receive messages through the site. Try another way listed on their entry.';
+  'This person cannot receive messages through the site. Try another way listed on their entry.';
+
+/** The outcome of trying to reserve a message slot. */
+export type Reservation =
+  { ok: true; id: string } | { ok: false; breach: Exclude<MessageBreach, null> };
 
 export interface RelayDeps {
   findRecipient(memberId: string): Promise<RecipientRow | null>;
-  countRecent(o: {
+  /**
+   * Atomically checks every limit for the window and, when none is reached,
+   * inserts the directory_messages row. Concurrent calls must not both pass.
+   */
+  reserve(o: {
     memberId: string;
     emailHash: string;
     ipHash: string | null;
     since: Date;
-  }): Promise<MessageCounts>;
-  record(o: { memberId: string; emailHash: string; ipHash: string | null }): Promise<void>;
-  send(o: {
-    to: string;
-    replyTo: string;
-    email: Email;
-    memberId: string;
-  }): Promise<SendResult>;
+  }): Promise<Reservation>;
+  /** Deletes a reserved row, so a message that was not sent does not count. */
+  release(id: string): Promise<void>;
+  send(o: { to: string; replyTo: string; email: Email; memberId: string }): Promise<SendResult>;
   buildEmail(o: {
     tradesmanName: string;
     visitorName: string;
@@ -188,32 +199,40 @@ export async function relayDirectoryMessage(
   if (!recipient || !to) throw new HttpError(404, NOT_AVAILABLE);
 
   const emailHash = visitorEmailHash(data.email);
-  const counts = await deps.countRecent({
+  const slot = await deps.reserve({
     memberId: recipient.id,
     emailHash,
     ipHash,
     since: new Date(now - 86_400_000),
   });
-  const breach = messageLimitBreach(counts);
-  if (breach) throw new HttpError(429, LIMIT_MESSAGES[breach]);
+  if (!slot.ok) throw new HttpError(429, LIMIT_MESSAGES[slot.breach]);
 
-  const res = await deps.send({
-    to,
-    replyTo: data.email,
-    memberId: recipient.id,
-    email: deps.buildEmail({
-      tradesmanName: recipient.name,
-      visitorName: data.name,
-      visitorEmail: data.email,
-      visitorPhone: data.phone,
-      message: data.message,
-    }),
-  });
-  if (res.status !== 'sent')
+  let res: SendResult;
+  try {
+    res = await deps.send({
+      to,
+      replyTo: data.email,
+      memberId: recipient.id,
+      email: deps.buildEmail({
+        tradesmanName: recipient.name,
+        visitorName: data.name,
+        visitorEmail: data.email,
+        visitorPhone: data.phone,
+        message: data.message,
+      }),
+    });
+  } catch (err) {
+    await deps.release(slot.id).catch(() => {});
+    throw err;
+  }
+  if (res.status !== 'sent') {
+    await deps.release(slot.id).catch((err) => {
+      console.error('[directory-message] could not release a reserved row', err);
+    });
     throw new HttpError(
       503,
       'Your message could not be sent just now. Please try again in a few minutes.',
     );
-  await deps.record({ memberId: recipient.id, emailHash, ipHash });
+  }
   return { ok: true };
 }
