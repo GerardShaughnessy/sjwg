@@ -102,8 +102,8 @@ export default function DocumentsReview() {
       <p className="text-ash max-w-[65ch] text-[0.95rem]">
         Proof of Baptism and Confirmation, licenses, and insurance. These are private: only officers
         and the tradesman can open them. Expired documents do not count toward the checklist. Only a
-        site Admin can approve or reject proof of insurance, since it earns the public Insured
-        badge.
+        site Admin can approve or reject proof of insurance, since it can earn the public Insured
+        badge (hidden for now).
       </p>
       <div role="radiogroup" aria-label="Show" className="flex flex-wrap gap-2">
         {(

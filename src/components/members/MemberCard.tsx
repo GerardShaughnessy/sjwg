@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Member } from '@/lib/types';
 import { INSURED_BADGE, INSURED_HINT } from '@/lib/insurance';
+import { SHOW_INSURED_BADGE } from '@/config/site';
 import MessageForm from './MessageForm';
 
 /**
@@ -37,7 +38,10 @@ export default function MemberCard({
   headingLevel?: 2 | 3;
   /** Only passed in the gated directory, and only the channels the tradesman chose. */
   contact?: MemberContact | null;
-  /** Approved, unexpired proof of general liability insurance. A yes or no, never the document. */
+  /**
+   * Approved, unexpired proof of general liability insurance. A yes or no, never
+   * the document. Shown only while SHOW_INSURED_BADGE is on.
+   */
   insured?: boolean;
   /**
    * The gated directory only: this public tradesman has an email on file, so
@@ -101,7 +105,7 @@ export default function MemberCard({
             {member.name}
           </Heading>
           <p className="text-brick font-sans text-[0.95rem] font-semibold">{member.trade}</p>
-          {insured && <InsuredBadge />}
+          {SHOW_INSURED_BADGE && insured && <InsuredBadge />}
         </div>
         {shows && (
           <p className="mt-1 flex flex-wrap items-baseline gap-x-5 gap-y-1">

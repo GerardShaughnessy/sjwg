@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { json, route } from '@/server/http';
 import { DIRECTORY_TERMS_VERSION } from '@/config/directory-terms';
+import { SHOW_INSURED_BADGE } from '@/config/site';
 import { DIR_COOKIE, dirCookieSecret, verifyDirCookie } from '@/server/directory-cookie';
 import type { RosterMember } from '@/server/db/queries/roster';
 import type { DirectoryContact } from '@/server/db/queries/directory';
@@ -14,8 +15,11 @@ export type RosterResponse =
       members: RosterMember[];
       /** Opted-in phone and email, keyed by member id. */
       contacts: Record<string, DirectoryContact>;
-      /** Ids only: the Insured badge is a yes or no, never the document. */
-      insured: string[];
+      /**
+       * Ids only: the Insured badge is a yes or no, never the document. Left
+       * out entirely while SHOW_INSURED_BADGE is off.
+       */
+      insured?: string[];
       /** Ids only: who can receive a message through the site, never their address. */
       messageable: string[];
       /** Set when the roster could not be read; the list is then empty. */
@@ -48,7 +52,6 @@ export const GET: APIRoute = route(async (ctx) => {
         affirmed: true,
         members: [],
         contacts: {},
-        insured: [],
         messageable: [],
         error: 'The list of tradesmen could not be loaded. Try again in a minute.',
       } satisfies RosterResponse,
@@ -67,11 +70,19 @@ export const GET: APIRoute = route(async (ctx) => {
   };
   const [contacts, insured, messageable] = await Promise.all([
     soft('contacts', () => q.listDirectoryContacts(), {} as Record<string, DirectoryContact>),
-    soft('insurance status', () => q.listInsuredMemberIds(), [] as string[]),
+    SHOW_INSURED_BADGE
+      ? soft('insurance status', () => q.listInsuredMemberIds(), [] as string[])
+      : Promise.resolve(null),
     soft('message availability', () => q.listMessageableMemberIds(), [] as string[]),
   ]);
   return json(
-    { affirmed: true, members, contacts, insured, messageable } satisfies RosterResponse,
+    {
+      affirmed: true,
+      members,
+      contacts,
+      ...(insured ? { insured } : {}),
+      messageable,
+    } satisfies RosterResponse,
     200,
     headers,
   );

@@ -5,6 +5,7 @@
  * pass `now`, so this is easy to test.
  */
 import { pledgeCountsForPublishing } from './agreement-rules';
+import { SHOW_INSURED_BADGE } from '@/config/site';
 
 export type Tone = 'done' | 'waiting' | 'attention' | 'neutral';
 
@@ -394,10 +395,12 @@ export function memberTodos(input: {
       out.push({
         id: `doc-${kind}`,
         title: `Upload your ${lower}`,
-        // Insurance is not required to be listed; it earns the Insured badge.
+        // Insurance is not required to be listed; it earns the Insured badge when that is shown.
         detail:
           kind === 'insurance'
-            ? 'Upload proof of general liability insurance to earn the Insured badge.'
+            ? SHOW_INSURED_BADGE
+              ? 'Upload proof of general liability insurance to earn the Insured badge.'
+              : 'Upload proof of general liability insurance for the Guild to keep on file.'
             : 'Needed before your listing goes live.',
         tab: 'listing',
         action: 'Upload',

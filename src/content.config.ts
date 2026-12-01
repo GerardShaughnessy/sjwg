@@ -55,7 +55,6 @@ const memberSchema = z.object({
   areas: z.array(z.string()).default([]),
   yearsInTrade: z.number().int().nonnegative(),
   bio: z.string(),
-  featured: z.boolean().default(false),
   photo: z.string().nullable(),
   /** True for the fictional seed rows, so pages can label them. */
   sample: z.boolean().default(false),

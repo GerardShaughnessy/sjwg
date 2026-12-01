@@ -11,7 +11,6 @@ const member = {
   areas: ['South City'],
   yearsInTrade: 12,
   bio: '',
-  featured: false,
   photo: null,
   sample: true,
 } as Member;
@@ -49,5 +48,14 @@ describe('directory card contact', () => {
     expect(out).not.toContain('Send a message');
     expect(out).not.toContain('Contact through the Guild');
     expect(out).not.toContain('href=');
+  });
+});
+
+describe('Insured badge', () => {
+  it('stays hidden while SHOW_INSURED_BADGE is off, even for an insured tradesman', async () => {
+    const { SHOW_INSURED_BADGE } = await import('@/config/site');
+    const out = html({ insured: true });
+    if (SHOW_INSURED_BADGE) expect(out).toContain('Insured');
+    else expect(out).not.toContain('Insured');
   });
 });

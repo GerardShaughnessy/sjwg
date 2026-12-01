@@ -37,7 +37,6 @@ export type RosterMember = {
   areas: string[];
   yearsInTrade: number;
   bio: string;
-  featured: boolean;
   photo: string | null;
   /** True for the fictional seed rows, so pages can label them. */
   sample: boolean;
@@ -51,7 +50,6 @@ export function toRosterMember(m: typeof members.$inferSelect): RosterMember {
     areas: m.areas,
     yearsInTrade: m.yearsInTrade,
     bio: m.bio,
-    featured: m.featured,
     photo: m.photoKey ? `/api/files/members/${m.photoKey.replace(/^members\//, '')}` : null,
     sample: Boolean(m.legacyId),
   };

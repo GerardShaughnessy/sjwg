@@ -332,7 +332,6 @@ export const publicContactFields = {
 
 export const memberAdminSchema = profileSchema.extend({
   ...publicContactFields,
-  featured: z.boolean().default(false),
   sortOrder: z.number().int().min(0).max(9999).default(0),
   privatePhone: trimmed(40).default(''),
   privateEmail: z.union([z.literal(''), emailField]).default(''),

@@ -29,7 +29,7 @@ export const DIRECTORY_PRINCIPLES: { title: string; body: string[] }[] = [
   {
     title: 'Solidarity',
     body: [
-      'We have responsibilities toward one another. We are not merely independent economic actors pursuing our own interests. Locally based Catholic businesses and clients of shared values are more likely to view their clients not as customers, but as fathers and mothers, husbands and wives, and fellow sisters and brothers in Christ. We ask Catholic tradesmen and the community alike: "Are you your brother\'s keeper?"',
+      'We have responsibilities toward one another. We are not merely independent economic actors pursuing our own interests. We ask Catholic tradesmen and the community alike: "Are you your brother\'s keeper?"',
     ],
   },
   {
@@ -56,7 +56,7 @@ export const DIRECTORY_CITATION =
 export const ROSTER_HEADING = 'Tradesmen Who Serve With Us';
 
 export const ROSTER_INTRO =
-  'We are proud of these Catholic tradesmen who have signed our Ethical Pledge and are open to helping build up our community, often through charitable or discounted work for those we serve.';
+  'These Catholic tradesmen have signed our Ethical Pledge and are listed so that the families, parishes, and others we serve can find help.';
 
 /** Plain and short. Shown above the list, before and after the box is ticked. */
 export const ROSTER_DISCLAIMER: string[] = [

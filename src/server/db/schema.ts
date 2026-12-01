@@ -78,6 +78,7 @@ export const members = pgTable(
     yearsInTrade: integer('years_in_trade').notNull().default(0),
     bio: text('bio').notNull().default(''),
     availability: availability('availability').notNull().default('available'),
+    /** Unused: kept in the table, but nothing reads or writes it and it has no public effect. */
     featured: boolean('featured').notNull().default(false),
     /** Consent gate. Only public rows are prerendered into the directory. */
     public: boolean('public').notNull().default(false),

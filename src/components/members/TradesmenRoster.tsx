@@ -5,6 +5,7 @@ import { getAreas, getTrades } from '@/lib/trades';
 import { useFormToken } from '@/lib/form-token';
 import { FormStatus, PrimaryButton } from '@/components/forms/fields';
 import DirectoryExplorer from './DirectoryExplorer';
+import { SHOW_INSURED_BADGE } from '@/config/site';
 
 interface Props {
   /** The one sentence the visitor affirms (ROSTER_AFFIRMATION). */
@@ -207,8 +208,9 @@ export default function TradesmenRoster({ affirmation, pledgeUrl }: Props) {
         tabIndex={-1}
         className="text-ash font-sans text-[0.9rem] outline-none"
       >
-        You affirmed that this is a roster, not a marketplace. Listings marked Insured have shown the
-        Guild proof of general liability insurance.
+        You affirmed that this is a roster, not a marketplace.
+        {SHOW_INSURED_BADGE &&
+          ' Listings marked Insured have shown the Guild proof of general liability insurance.'}
       </p>
       {data.error && (
         <p role="alert" className="border-brick text-brick mt-4 border-l-4 px-4 py-3 font-sans font-semibold">
@@ -222,10 +224,10 @@ export default function TradesmenRoster({ affirmation, pledgeUrl }: Props) {
       )}
       {members.length === 0 && !data.error ? (
         <div className="border-brass bg-stone mt-6 max-w-[64ch] border-t-4 p-6">
-          <p className="text-h3 font-serif">No tradesmen are listed yet.</p>
+          <p className="text-h3 font-serif">No one is listed here yet.</p>
           <p className="mt-3 leading-relaxed">
             Tradesmen appear here once they have signed the Ethical Pledge. If you need help now,
-            apply above, or get in touch with the Guild.
+            apply above.
           </p>
           <p className="mt-4">
             <a

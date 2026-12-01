@@ -246,7 +246,7 @@ export default function RsvpForm() {
         <span>
           <span className="block font-semibold">Send me occasional Guild news</span>
           <span className="text-ash block text-[0.95rem]">
-            News and invitations, a few emails a year. Unsubscribe anytime.
+            News and invitations, a few times a year, never more than once a month. Unsubscribe anytime.
           </span>
         </span>
       </label>

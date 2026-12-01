@@ -219,7 +219,7 @@ describe('tradesman to-do list', () => {
     // No signed pledge yet: the listing to-do says to sign it first.
     expect(todos[3].detail).toMatch(/^Sign the Ethical Pledge first \(under Paperwork to sign/);
     expect(todos[2].detail).toBe(
-      'Upload proof of general liability insurance to earn the Insured badge.',
+      'Upload proof of general liability insurance for the Guild to keep on file.',
     );
   });
 

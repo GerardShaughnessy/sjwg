@@ -178,19 +178,12 @@ export default function DirectoryExplorer({
       ) : (
         <div className="border-brass bg-paper mt-6 border-t-4 p-6 md:p-8">
           <p ref={headingRef} tabIndex={-1} className="text-h3 font-serif">
-            No {f.trade ? f.trade.toLowerCase() : 'tradesmen'} listed{f.area ? ` in ${f.area}` : ''}{' '}
-            yet.
+            No one is listed here yet.
           </p>
           <p className="mt-3 max-w-[56ch] leading-relaxed">
-            Get in touch with the Guild. We may know a Catholic tradesman who is not listed yet.
+            Try another trade or area, or clear the filters.
           </p>
           <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3">
-            <a
-              href="/contact"
-              className="bg-brick text-paper hover:bg-kiln inline-flex items-center px-5 py-3 font-sans leading-none font-semibold no-underline"
-            >
-              Contact the Guild
-            </a>
             <button
               type="button"
               onClick={clear}

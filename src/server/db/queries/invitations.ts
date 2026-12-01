@@ -262,7 +262,6 @@ export async function complete(
       bio: '',
       availability: 'available',
       public: false,
-      featured: false,
       sortOrder: 0,
       privatePhone: setup.phone,
       privateEmail: row.email,

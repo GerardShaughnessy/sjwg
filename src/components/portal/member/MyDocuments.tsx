@@ -4,6 +4,7 @@ import { docs, signing, type MemberDoc } from '@/lib/api-docs';
 import { useResource } from '@/lib/hooks';
 import { shrinkPhoto, uploadSizeProblem } from '@/lib/upload-prep';
 import { formatShortDate } from '@/lib/events';
+import { SHOW_INSURED_BADGE } from '@/config/site';
 import {
   guildToday,
   INSURANCE_LABEL,
@@ -325,7 +326,8 @@ export default function MyDocuments({ session }: { session: Session }) {
 /**
  * Proof of general liability insurance, in its own slot: the current status,
  * and an upload that asks for the policy expiration date. A site Admin
- * reviews it; once approved and unexpired, the listing shows Insured.
+ * reviews it; once approved and unexpired, the listing shows Insured (only while
+ * SHOW_INSURED_BADGE is on).
  */
 function InsuranceSlot({ documents }: { documents: MemberDoc[] | null }) {
   const [expiresOn, setExpiresOn] = useState('');
@@ -377,16 +379,20 @@ function InsuranceSlot({ documents }: { documents: MemberDoc[] | null }) {
         {INSURANCE_LABEL}
       </h2>
       <p className="text-ash text-[0.95rem] leading-relaxed">
-        Upload your current certificate or declarations page. A Guild Admin reviews it. While it is
-        approved and not expired, your directory listing shows an Insured badge. Only Guild officers
-        can open the file.
+        Upload your current certificate or declarations page. A Guild Admin reviews it.
+        {SHOW_INSURED_BADGE
+          ? ' While it is approved and not expired, your directory listing shows an Insured badge.'
+          : ' It is kept on file for the Guild and is not shown on your public listing.'}{' '}
+        Only Guild officers can open the file.
       </p>
       {documents === null ? null : current ? (
         <div className="border-mortar flex flex-col gap-1 border-l-4 py-1 pl-4">
           <div className="flex flex-wrap items-center gap-3">
             <span className="font-semibold">Status</span>
             <InsuranceTag doc={current} />
-            {insured && <span className="text-[0.9rem]">Your listing shows Insured.</span>}
+            {SHOW_INSURED_BADGE && insured && (
+              <span className="text-[0.9rem]">Your listing shows Insured.</span>
+            )}
           </div>
           <div className="text-ash flex flex-wrap gap-x-4 text-[0.9rem]">
             <span>{current.filename}</span>

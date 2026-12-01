@@ -14,8 +14,9 @@ import {
 import { isEmail, isPhone } from '@/lib/validate';
 import ServiceHours from './ServiceHours';
 import { btnPrimary, ErrorStrip, inputCls, Loading, msg, rebuildNote, Status } from '../ui';
+import { SHOW_INSURED_BADGE } from '@/config/site';
 
-type Draft = Omit<Member, 'id' | 'photo' | 'featured'> & {
+type Draft = Omit<Member, 'id' | 'photo'> & {
   public: boolean;
   contactDisplay: ContactDisplay;
   publicEmail: string;
@@ -138,7 +139,6 @@ export default function ProfileEditor({ areas }: { areas: string[] }) {
   const preview: Member = {
     id: member.id,
     photo: member.photo,
-    featured: member.featured,
     name: draft.name,
     trade: draft.trade,
     areas: draft.areas,
@@ -373,7 +373,7 @@ export default function ProfileEditor({ areas }: { areas: string[] }) {
               insured={insured}
             />
           </div>
-          {!insured && (
+          {SHOW_INSURED_BADGE && !insured && (
             <p className="text-ash mt-2 font-sans text-[0.85rem]">
               Your listing shows an Insured badge once a Guild Admin approves your proof of general
               liability insurance, until the policy expires.

@@ -261,7 +261,7 @@ export const me = {
       canPublish?: boolean;
     }>('/api/me'),
   updateProfile: (
-    patch: Omit<Member, 'id' | 'photo' | 'featured'> & {
+    patch: Omit<Member, 'id' | 'photo'> & {
       public: boolean;
       publicEmail: string;
       publicPhone: string;

@@ -48,7 +48,6 @@ const toInput = (m: MemberAdmin): MemberInput => ({
   areas: m.areas,
   yearsInTrade: m.yearsInTrade,
   bio: m.bio,
-  featured: m.featured,
   public: m.public,
   sortOrder: m.sortOrder,
   privatePhone: m.privatePhone,
@@ -263,15 +262,6 @@ export function MemberEditForm({
           />
         </Labeled>
       </div>
-      <label className="flex items-center gap-2">
-        <input
-          type="checkbox"
-          className="accent-brick h-5 w-5"
-          checked={form.featured}
-          onChange={(e) => setForm({ ...form, featured: e.target.checked })}
-        />
-        Show on the home page strip
-      </label>
       <p className="text-[0.95rem]">
         <span className="font-semibold">Contact on the public listing: </span>
         {CONTACT_DISPLAY_LABELS[display]}
