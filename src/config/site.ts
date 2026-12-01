@@ -107,7 +107,7 @@ export const DONATION_FUND_KEYS = DONATION_FUNDS.map((f) => f.key) as [
  * form, the Stripe checkout route, receipts, and the giving_tiers seed.
  *
  * `goodsOrServices` is true when a level gives the donor something of value
- * (a book or a handmade token). Those are quid pro quo gifts: an accountant
+ * (a book). Those are quid pro quo gifts: an accountant
  * must set their fair market value (giving_tiers.fmv_cents) before formal
  * receipts go out. A level whose only benefit is prayer or recognition gives
  * no goods or services, so its receipt goes out in full right away. No level
@@ -123,7 +123,6 @@ export const GIVING_LEVELS = [
     benefits: [
       'Named, with a special intention, at our Masses and holy hours.',
       'A copy of Fr. Calloway\u2019s Consecration to St. Joseph.',
-      'A handmade token of thanks from Guild tradesmen; your receipt states its value.',
       'Invitations to all public Guild events.',
     ],
   },
@@ -136,7 +135,6 @@ export const GIVING_LEVELS = [
     benefits: [
       'Named, with a special intention, at our Masses and holy hours.',
       'A copy of Consecration to St. Joseph.',
-      'A handmade token of thanks from Guild tradesmen; your receipt states its value.',
       'Invitations to all public Guild events.',
     ],
   },

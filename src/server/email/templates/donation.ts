@@ -83,7 +83,7 @@ export function donationThankYou(o: {
 
 Thank you. ${legalName()} received your ${o.recurring ? 'monthly ' : ''}gift of ${dollars(o.amountCents)}${o.tierName ? ` at the ${o.tierName} level` : ''}.
 
-Because this level includes a gift in return, such as a book or a handmade token of thanks, your formal tax receipt will state its value. A Guild officer will send it to you separately.
+Because this level includes a gift in return, such as a book, your formal tax receipt will state its value. A Guild officer will send it to you separately.
 
 Your name and prayer intentions are offered at our Guild holy hours, on request.`;
   return {
