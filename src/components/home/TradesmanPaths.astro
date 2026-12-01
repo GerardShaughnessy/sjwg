@@ -1,0 +1,66 @@
+---
+/**
+ * "Are you a tradesman?" Three equal ways in, no friction: come to a
+ * gathering (no sign-up), ask anything, or take the pledge. Times and place
+ * come from GATHERINGS and MEETING_PLACE in config/site.ts. Used on the home
+ * page and at the top of Get Involved; the two form links open the Get
+ * Involved inquiry form with its topic already chosen (?topic=).
+ */
+import Section from '@/components/ui/Section.astro';
+import Button from '@/components/ui/Button.astro';
+import { GATHERINGS, MEETING_PLACE, formatClock, type Gathering } from '@/config/site';
+
+const when = (g: Gathering) => `${g.day} of each month at ${formatClock(g.startTime)}`;
+
+interface Props {
+  tone?: 'stone' | 'paper';
+  /** h2 on its own page section; the id keeps aria-labelledby unique. */
+  id?: string;
+}
+const { tone = 'paper', id = 'tradesman' } = Astro.props;
+
+const paths = [
+  {
+    title: 'Come to a Holy Hour or Meeting',
+    body: `No sign-up, just come. Holy Hour is the ${when(GATHERINGS.holyHour)}. The Guild Meeting is the ${when(GATHERINGS.meeting)}. Both are at ${MEETING_PLACE.name}, ${MEETING_PLACE.street}, in the ${MEETING_PLACE.room}.`,
+    href: '/events',
+    cta: 'See the dates',
+  },
+  {
+    title: 'Ask Us Anything',
+    body: 'About the Guild, the pledge, the faith, or the trades. A Guild officer replies within two business days.',
+    href: '/get-involved?topic=question#ask',
+    cta: 'Ask a question',
+  },
+  {
+    title: 'Take the Pledge and Serve',
+    body: 'Sign the Ethical Pledge and the listing papers online, then serve as you can: charity work when the Guild asks, mentoring, and prayer. Tell us you are interested and an officer will walk you through it.',
+    href: '/get-involved?topic=pledge#ask',
+    cta: 'Start with the pledge',
+  },
+];
+---
+
+<Section tone={tone} id={id} labelledby={`${id}-title`}>
+  <h2 id={`${id}-title`} class="text-h2">
+    Are You a Tradesman?
+  </h2>
+  <p class="mt-3 max-w-[60ch] leading-relaxed">
+    Tradesmen and tradeswomen are welcome. Pick whichever is easiest; there is no wrong door.
+  </p>
+  <ul class="mt-8 grid gap-6 md:grid-cols-3 md:gap-8">
+    {paths.map((p) => (
+      <li class="flex flex-col justify-between gap-6 border-t-4 border-brass pt-5">
+        <div>
+          <h3 class="text-h3">{p.title}</h3>
+          <p class="mt-3 leading-relaxed">{p.body}</p>
+        </div>
+        <div>
+          <Button href={p.href} variant="secondary">
+            {p.cta}
+          </Button>
+        </div>
+      </li>
+    ))}
+  </ul>
+</Section>

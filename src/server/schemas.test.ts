@@ -101,7 +101,8 @@ describe('membership form (Ask about Listing/Getting Involved)', () => {
   it('includes the topics the Guild asked for', () => {
     expect(INVOLVEMENT_TOPIC_LABELS).toEqual(
       expect.arrayContaining([
-        'Listing my business in the directory',
+        'A question about the Guild',
+        'Taking the Pledge and serving with the Guild',
         'Volunteering at Guild events',
         'Holy Hours and meetings',
         'Mentoring or learning a trade',

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { FormKind } from '@/lib/types';
 import { ApiError, forms } from '@/lib/api';
@@ -26,6 +26,11 @@ interface Props {
   successTitle: string;
   successBody?: ReactNode;
   idPrefix?: string;
+  /**
+   * Preselect a field from the query string: ?<param>=<key> sets `field` to
+   * values[key]. Unknown keys are ignored. Used for /get-involved?topic=pledge.
+   */
+  prefillFromQuery?: { param: string; field: string; values: Record<string, string> };
 }
 
 /**
@@ -41,6 +46,7 @@ export default function InquiryForm({
   successTitle,
   successBody,
   idPrefix = kind,
+  prefillFromQuery,
 }: Props) {
   const [values, setValues] = useState<Record<string, string>>(() =>
     Object.fromEntries(fields.map((f) => [f.id, ''])),
@@ -53,6 +59,15 @@ export default function InquiryForm({
   const formRef = useRef<HTMLFormElement>(null);
   const doneRef = useRef<HTMLHeadingElement>(null);
   const formToken = useFormToken(kind);
+
+  useEffect(() => {
+    if (!prefillFromQuery) return;
+    const key = new URLSearchParams(window.location.search).get(prefillFromQuery.param);
+    const value = key ? prefillFromQuery.values[key] : undefined;
+    if (value) setValues((prev) => ({ ...prev, [prefillFromQuery.field]: value }));
+    // Read once on mount: the query string does not change while the form is open.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const fid = (id: string) => `${idPrefix}-${id}`;
   const set = (id: string, v: string) => setValues((prev) => ({ ...prev, [id]: v }));

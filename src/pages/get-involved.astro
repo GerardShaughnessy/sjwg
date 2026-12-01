@@ -6,7 +6,8 @@ import Button from '@/components/ui/Button.astro';
 import Picture from '@/components/ui/Picture.astro';
 import InquiryForm from '@/components/forms/InquiryForm';
 import { GATHERINGS, MEETING_PLACE, formatClock } from '@/config/site';
-import { INVOLVEMENT_TOPIC_LABELS } from '@/config/contact-routing';
+import TradesmanPaths from '@/components/home/TradesmanPaths.astro';
+import { INVOLVEMENT_TOPIC_BY_KEY, INVOLVEMENT_TOPIC_LABELS } from '@/config/contact-routing';
 
 const gatherings = [GATHERINGS.meeting, GATHERINGS.holyHour].map((g) => ({
   title: g.title,
@@ -21,8 +22,10 @@ const gatherings = [GATHERINGS.meeting, GATHERINGS.holyHour].map((g) => ({
 >
   <PageHeader
     title="Get Involved"
-    lede="List your trade, mentor a young tradesman, or partner with the Guild."
+    lede="Tradesmen: come to a Holy Hour, ask us anything, or take the Pledge and serve. Everyone else: mentor, volunteer, or partner with the Guild."
   />
+
+  <TradesmanPaths tone="stone" />
 
   <Section tone="paper" pad="tight" labelledby="gather-title">
     <h2 id="gather-title" class="text-h2">
@@ -70,9 +73,9 @@ const gatherings = [GATHERINGS.meeting, GATHERINGS.holyHour].map((g) => ({
           <p>
             Pledged tradesmen serve with the Guild: charity work for those in need when the Guild
             asks, free or discounted, and mentoring young people discerning the trades. Each is
-            listed, free, in the Guild's tradesmen directory, so we can call on them when a family,
-            parish, or school needs help. There is no ranking, no paid placement, and no fee or
-            commission either way.
+            listed, free, among the tradesmen who serve with us on the Request Help page, so we can
+            call on them when a family, parish, or school needs help. There is no ranking, no paid
+            placement, and no fee or commission either way.
           </p>
           <p class="font-semibold">To take the pledge and be listed, a tradesman:</p>
           <ul class="flex flex-col gap-2">
@@ -122,6 +125,7 @@ const gatherings = [GATHERINGS.meeting, GATHERINGS.holyHour].map((g) => ({
           <InquiryForm
             client:visible
             kind="membership"
+            prefillFromQuery={{ param: 'topic', field: 'topic', values: INVOLVEMENT_TOPIC_BY_KEY }}
             submitLabel="Send my question"
             phoneOrEmail
             successTitle="Got it. Someone from the Guild will be in touch."
@@ -201,14 +205,14 @@ const gatherings = [GATHERINGS.meeting, GATHERINGS.holyHour].map((g) => ({
         </div>
       </div>
       <div>
-        <h3 class="text-h3">Tradesmen Directory</h3>
+        <h3 class="text-h3">Tradesmen Who Serve With Us</h3>
         <p class="mt-3 leading-relaxed">
-          The roster of pledged tradesmen the Guild calls on for charity work is also open to the
-          public. You hire them directly; the Guild doesn't employ or guarantee them.
+          The pledged tradesmen the Guild calls on for charity work are listed on the Request Help
+          page. The Guild doesn't employ, recommend, or guarantee them.
         </p>
         <div class="mt-4">
-          <Button href="/directory" variant="quiet">
-            Browse the directory
+          <Button href="/request#tradesmen" variant="quiet">
+            See the tradesmen
           </Button>
         </div>
       </div>

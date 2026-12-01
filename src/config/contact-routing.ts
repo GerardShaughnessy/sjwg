@@ -31,15 +31,28 @@ export const CONTACT_TOPIC_LABELS = CONTACT_TOPICS.map((t) => t.label) as [
  * builds its options from this list and the server accepts nothing else.
  */
 export const INVOLVEMENT_TOPICS = [
-  { label: 'Listing my business in the directory', to: [INBOX.greg] },
-  { label: 'Volunteering at Guild events', to: [INBOX.greg] },
-  { label: 'Charity work when the Guild asks', to: [INBOX.greg] },
-  { label: 'Holy Hours and meetings', to: [INBOX.greg] },
-  { label: 'Mentoring or learning a trade', to: [INBOX.greg] },
-  { label: 'Partnering (parish, school, or organization)', to: [INBOX.greg] },
-  { label: 'Donating or sponsoring', to: [INBOX.michael, INBOX.greg, INBOX.secretary] },
-  { label: 'Something else', to: [INBOX.greg] },
+  { key: 'question', label: 'A question about the Guild', to: [INBOX.greg] },
+  { key: 'pledge', label: 'Taking the Pledge and serving with the Guild', to: [INBOX.greg] },
+  { key: 'volunteer', label: 'Volunteering at Guild events', to: [INBOX.greg] },
+  { key: 'charity', label: 'Charity work when the Guild asks', to: [INBOX.greg] },
+  { key: 'gatherings', label: 'Holy Hours and meetings', to: [INBOX.greg] },
+  { key: 'mentoring', label: 'Mentoring or learning a trade', to: [INBOX.greg] },
+  { key: 'partner', label: 'Partnering (parish, school, or organization)', to: [INBOX.greg] },
+  {
+    key: 'give',
+    label: 'Donating or sponsoring',
+    to: [INBOX.michael, INBOX.greg, INBOX.secretary],
+  },
+  { key: 'other', label: 'Something else', to: [INBOX.greg] },
 ] as const;
+
+/**
+ * ?topic=<key> on /get-involved preselects a topic, so a link like
+ * /get-involved?topic=pledge#ask opens the form ready to send.
+ */
+export const INVOLVEMENT_TOPIC_BY_KEY: Record<string, string> = Object.fromEntries(
+  INVOLVEMENT_TOPICS.map((t) => [t.key, t.label]),
+);
 
 export type InvolvementTopic = (typeof INVOLVEMENT_TOPICS)[number]['label'];
 export const INVOLVEMENT_TOPIC_LABELS = INVOLVEMENT_TOPICS.map((t) => t.label) as [
