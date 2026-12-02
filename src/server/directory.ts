@@ -6,21 +6,7 @@ import {
 } from '@/lib/contact';
 import { memberAdminSchema, profileSchema, publicContactFields } from './schemas';
 
-/* Directory gate and contact opt-in. Kept out of schemas.ts on purpose. */
-
-/**
- * The roster's inline gate: one box. No name, email, or date is asked; the
- * server keeps a record of the terms version, a hashed address, and the time.
- * Older pages may still send name, email, or the eight boxes: accepted and
- * ignored.
- */
-export const affirmSchema = z
-  .object({
-    understood: z.literal(true, { message: 'Tick the box to continue.' }),
-  })
-  .transform(() => ({ understood: true as const }));
-
-export type AffirmInput = z.output<typeof affirmSchema>;
+/* A tradesman's own entry and contact choice. Kept out of schemas.ts on purpose. */
 
 /**
  * A tradesman saving his own entry. Availability is no longer edited.
@@ -29,6 +15,12 @@ export type AffirmInput = z.output<typeof affirmSchema>;
  */
 export const profileUpdateSchema = profileSchema.omit({ availability: true }).extend({
   ...publicContactFields,
+  // No longer shown publicly or edited on My listing (sponsor model, Dec
+  // 2026). Optional, so a save never wipes what is already on file.
+  areas: profileSchema.shape.areas.unwrap().optional(),
+  yearsInTrade: profileSchema.shape.yearsInTrade.unwrap().optional(),
+  bio: profileSchema.shape.bio.unwrap().optional(),
+  businessName: profileSchema.shape.businessName.unwrap().optional(),
   contactDisplay: z.enum(CONTACT_DISPLAYS, { message: 'Pick what to show.' }).optional(),
   showContact: z.boolean().optional(),
 });

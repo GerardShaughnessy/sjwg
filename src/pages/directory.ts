@@ -4,10 +4,9 @@ import { directoryRedirectTarget } from '@/lib/directory-redirect';
 export const prerender = false;
 
 /**
- * The tradesmen directory became a section of the charity page. /directory,
- * /directory/ and any old query string answer with a permanent redirect to
- * /request#tradesmen (see directoryRedirectTarget). Done here rather than in
- * netlify.toml so the fragment and the query come out in the right order.
+ * The old tradesmen directory and roster are gone. /directory, /directory/
+ * and /hire (netlify.toml) answer with a permanent redirect to /sponsors,
+ * whatever the query string (see directoryRedirectTarget).
  */
 export const GET: APIRoute = ({ url }) =>
   new Response(null, {

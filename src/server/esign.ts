@@ -532,10 +532,10 @@ export async function completeSignature(
 }
 
 /**
- * A public entry appears on the site only once its pledge is signed (see
- * publicListingWhere). The live roster on /request#tradesmen reads the
- * database, so it shows the listing at once; the prerendered pages that read
- * the members collection catch up through the build hook. Never throws.
+ * A public entry appears on the site only with a signed pledge and an active
+ * sponsorship (see sponsorListingWhere). The sponsors page reads the database
+ * at request time; the prerendered pages that read the members collection
+ * catch up through the build hook. Never throws.
  */
 async function rebuildIfListingChanged(row: { memberId: string | null; docKind: string }) {
   if (!row.memberId || !(PLEDGE_DOC_KINDS as readonly string[]).includes(row.docKind)) return;

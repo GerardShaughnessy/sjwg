@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  affirmSchema,
   mayGoPublic,
   memberUpdateSchema,
   profileUpdateSchema,
@@ -8,64 +7,15 @@ import {
 } from './directory';
 import * as terms from '@/config/directory-terms';
 import {
-  DIRECTORY_TERMS_VERSION,
-  ROSTER_AFFIRMATION,
-  ROSTER_DISCLAIMER,
-  termsText,
-} from '@/config/directory-terms';
+  SPONSORS_DISCLAIMER,
+  SPONSORS_DONATE_LINE,
+  SPONSORS_EMPTY,
+  SPONSORS_HEADING,
+  SPONSORS_INTRO,
+} from '@/config/sponsors';
 
-describe('affirmSchema (the roster\'s one box)', () => {
-  it('accepts the ticked box, with no name, email, or date', () => {
-    const r = affirmSchema.safeParse({ understood: true });
-    expect(r.success).toBe(true);
-    if (r.success) expect(r.data).toEqual({ understood: true });
-  });
-
-  it('refuses an unticked or missing box', () => {
-    for (const bad of [{}, { understood: false }, { understood: 'yes' }]) {
-      const r = affirmSchema.safeParse(bad);
-      expect(r.success).toBe(false);
-      if (!r.success) expect(r.error.issues[0].path).toEqual(['understood']);
-    }
-  });
-
-  it('drops anything an older page still sends (name, email, Catholic status)', () => {
-    const r = affirmSchema.safeParse({
-      understood: true,
-      fullName: 'Mary Smith',
-      email: 'mary@example.com',
-      catholic: 'catholic',
-      affirm: { readAgree: true },
-    });
-    expect(r.success).toBe(true);
-    if (r.success) expect(r.data).toEqual({ understood: true });
-  });
-});
-
-describe('DIRECTORY_TERMS_VERSION', () => {
-  it('is 16 hex characters', () => {
-    expect(DIRECTORY_TERMS_VERSION).toMatch(/^[0-9a-f]{16}$/);
-  });
-  it('covers the one affirmation and the disclaimer', () => {
-    const text = termsText();
-    expect(text).toContain(ROSTER_AFFIRMATION);
-    for (const d of ROSTER_DISCLAIMER) expect(text).toContain(d);
-  });
-});
-
-describe('roster terms', () => {
-  it('never ask for Catholic status, and the old eight-box gate is gone', () => {
-    const text = termsText();
-    expect(text).not.toMatch(/I am (not )?a (baptized|confirmed)/);
-    expect(Object.keys(terms)).not.toContain('CATHOLIC_STATUS');
-    expect(Object.keys(terms)).not.toContain('AFFIRMATIONS');
-  });
-  it('say it is a roster, not a marketplace, and the Guild takes no part in agreements', () => {
-    expect(ROSTER_AFFIRMATION).toMatch(/not a marketplace/);
-    expect(ROSTER_AFFIRMATION).toMatch(/doesn't recommend or guarantee anyone/);
-    expect(ROSTER_DISCLAIMER.join(' ')).toMatch(/does not employ, supervise, recommend, or guarantee/);
-  });
-  it('keep Greg\'s full statement', () => {
+describe('retired roster text (kept for history only)', () => {
+  it('keeps Greg\'s full statement, unused', () => {
     expect(terms.DIRECTORY_INTRO.length).toBe(2);
     expect(terms.DIRECTORY_PRINCIPLES.map((p) => p.title)).toEqual([
       'The common good',
@@ -74,9 +24,28 @@ describe('roster terms', () => {
       'The dignity of work',
     ]);
   });
-  it('use no em dashes', () => {
-    for (const t of [terms.ROSTER_HEADING, terms.ROSTER_INTRO, ROSTER_AFFIRMATION, ...ROSTER_DISCLAIMER])
+  it('no longer has a gate, an affirmation, or a terms version', () => {
+    const keys = Object.keys(terms);
+    for (const k of ['ROSTER_AFFIRMATION', 'ROSTER_DISCLAIMER', 'ROSTER_HEADING', 'DIRECTORY_TERMS_VERSION'])
+      expect(keys).not.toContain(k);
+  });
+});
+
+describe('sponsors page copy', () => {
+  const all = [SPONSORS_HEADING, SPONSORS_INTRO, SPONSORS_DISCLAIMER, SPONSORS_EMPTY, SPONSORS_DONATE_LINE];
+  it('uses the review wording exactly', () => {
+    expect(SPONSORS_HEADING).toBe('Our Sponsors');
+    expect(SPONSORS_INTRO).toBe(
+      "The tradesmen and businesses listed here are sponsors of St. Joseph the Worker Guild. Their gifts help fund the Guild's charitable work.",
+    );
+    expect(SPONSORS_DISCLAIMER).toMatch(/^This page is an acknowledgment of sponsors\. It is not a directory, an advertisement, or a referral service\./);
+    expect(SPONSORS_EMPTY).toBe('Sponsors will be listed here.');
+  });
+  it('has no soliciting words and no em dashes', () => {
+    for (const t of all) {
+      expect(t).not.toMatch(/\bhire\b|trusted|\brecommended\b|find a tradesman|get listed|be seen|grow your business|payment|\bfees?\b|price/i);
       expect(t).not.toContain('\u2014');
+    }
   });
 });
 

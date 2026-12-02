@@ -65,8 +65,9 @@ const members = defineCollection({
   loader: async () =>
     fromDbOrSeed<MemberRow>(
       'members',
-      // Public AND a signed Ethical Pledge (any version): the same rule as the
-      // live roster on /request#tradesmen. A signature triggers a rebuild.
+      // The public sponsor rule (sponsorListingWhere): public, a signed Ethical
+      // Pledge (any version), and an active sponsor on the build date. The
+      // sponsors page itself reads the database at request time.
       async () => {
         const { listRosterMembers } = await import('./server/db/queries/roster');
         return listRosterMembers();

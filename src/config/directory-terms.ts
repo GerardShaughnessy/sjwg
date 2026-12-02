@@ -1,16 +1,13 @@
-import { createHash } from 'node:crypto';
-
 /**
- * The roster of pledged tradesmen on the Request Help page (/request#tradesmen):
- * its heading, the disclaimer, the one affirmation a visitor ticks before the
- * list opens, and Greg's full statement (shown folded under "Why the Guild
- * keeps this roster"). Server-only (node:crypto): the page passes the text to
- * the roster island as props.
+ * Greg's statement that stood under "Why the Guild keeps this roster" on the
+ * old tradesmen roster (/request#tradesmen). The roster became the sponsors
+ * page in December 2026 and this statement was taken off the public site,
+ * because it gives the list a find-a-tradesman purpose (sponsorship review,
+ * Section 5.1). Kept here, unused, for history; the principles may return as
+ * teaching on About or the pledge page.
  *
- * DIRECTORY_TERMS_VERSION is a hash of the affirmation and the disclaimer.
- * Change a word and every visitor ticks the box again, and the affirmations
- * table records which wording each visitor agreed to. (Older rows carry the
- * hash of the earlier eight-box gate, which is in git history.)
+ * The roster's heading, intro, disclaimer and one-box gate text, with the
+ * terms hash, were removed with the gate; they are in git history.
  */
 
 /* ------------------------------------------------------------------ intro */
@@ -51,31 +48,3 @@ export const DIRECTORY_INTRO_CLOSING =
 
 export const DIRECTORY_CITATION =
   'Compendium of the Social Doctrine of the Church and the Catechism of the Catholic Church, nos. 2426–2436.';
-
-/* ----------------------------------------------------------------- roster */
-export const ROSTER_HEADING = 'Tradesmen Who Serve With Us';
-
-export const ROSTER_INTRO =
-  'These Catholic tradesmen have signed our Ethical Pledge and are listed so that the families, parishes, and others we serve can find help.';
-
-/** Plain and short. Shown above the list, before and after the box is ticked. */
-export const ROSTER_DISCLAIMER: string[] = [
-  'The Guild does not employ, supervise, recommend, or guarantee any tradesman listed here, and it is not part of any agreement you make with one. The scope, the price, and the quality of the work are between you and the tradesman.',
-  'The Guild charges no fees and takes no commission, from the tradesmen or from you. Check licenses, insurance, and references as you would for anyone.',
-];
-
-/** The one box a visitor ticks before the roster opens. */
-export const ROSTER_AFFIRMATION =
-  "I understand this is a roster of pledged Catholic tradesmen, not a marketplace. I'm not shopping for the lowest price, and the Guild doesn't recommend or guarantee anyone or take part in any agreement I make.";
-
-export const ETHICAL_PLEDGE_URL = '/documents/ethical-pledge';
-
-/** Everything the visitor affirms, as one string. Its hash is the terms version. */
-export function termsText(): string {
-  return [ROSTER_AFFIRMATION, ...ROSTER_DISCLAIMER].join('\n');
-}
-
-export const DIRECTORY_TERMS_VERSION = createHash('sha256')
-  .update(termsText())
-  .digest('hex')
-  .slice(0, 16);

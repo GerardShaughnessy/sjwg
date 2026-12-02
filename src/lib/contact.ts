@@ -1,4 +1,4 @@
-/** The four contact fields on a directory entry. Nulls come from older rows. */
+/** The four contact fields on a tradesman's entry. Nulls come from older rows. */
 export type ContactFields = {
   publicEmail?: string | null;
   publicPhone?: string | null;
@@ -7,11 +7,10 @@ export type ContactFields = {
 };
 
 /**
- * What a tradesman chose to show on his public directory listing. Only he can
- * choose it (his consent). 'none' shows neither; visitors can still send a
- * message through the site, which arrives by email (see directory-message.ts).
- * Stored in members.contact_display; members.show_contact mirrors it
- * (true unless 'none') for older code.
+ * What a tradesman chose to show with his listing on the sponsors page. Only
+ * he can choose it (his consent). 'none' shows neither. Stored in
+ * members.contact_display; members.show_contact mirrors it (true unless
+ * 'none') for older code.
  */
 export const CONTACT_DISPLAYS = ['phone', 'email', 'both', 'none'] as const;
 export type ContactDisplay = (typeof CONTACT_DISPLAYS)[number];
@@ -20,7 +19,7 @@ export const CONTACT_DISPLAY_LABELS: Record<ContactDisplay, string> = {
   phone: 'Phone only',
   email: 'Email only',
   both: 'Phone and email',
-  none: 'Neither (visitors can send a message)',
+  none: 'Neither',
 };
 
 export function isContactDisplay(v: unknown): v is ContactDisplay {
@@ -56,7 +55,7 @@ export function directoryContact(c: ContactFields): { phone: string; email: stri
 }
 
 /**
- * What the directory shows for a listing, given the tradesman's choice. Only
+ * What the sponsors page shows for a listing, given the tradesman's choice. Only
  * the chosen channels are filled; a chosen channel with no value on file is
  * left blank. The caller still checks that the listing is public.
  */

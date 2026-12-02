@@ -40,12 +40,13 @@
   status = 301
   force = true
 
-# Short URL from older business cards. /directory itself answers with a 301 to
-# /request#tradesmen (src/pages/directory.ts), which keeps the fragment intact.
+# Short URL from older business cards: the sponsors page. /directory and
+# /directory/ answer with a 301 to /sponsors too (src/pages/directory.ts).
 [[redirects]]
   from = "/hire"
-  to = "/directory"
+  to = "/sponsors"
   status = 301
+  force = true
 
 [[headers]]
   for = "/*"

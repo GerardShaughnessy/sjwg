@@ -1,0 +1,65 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageHeader from '@/components/ui/PageHeader.astro';
+import Section from '@/components/ui/Section.astro';
+import SponsorCard from '@/components/members/SponsorCard';
+import {
+  SPONSORS_DISCLAIMER,
+  SPONSORS_EMPTY,
+  SPONSORS_HEADING,
+  SPONSORS_INTRO,
+} from '@/config/sponsors';
+import type { SponsorListing } from '@/server/db/queries/roster';
+
+/*
+ * Our Sponsors: an acknowledgment of the tradesmen who sponsor the Guild. Not
+ * a directory. Rendered on request so a lapsed sponsorship drops off the same
+ * day, with no rebuild. Who is shown is decided in one place,
+ * sponsorListingWhere (src/server/db/queries/roster.ts): a public entry, a
+ * signed Ethical Pledge, and an active sponsor (or the one-time grace date).
+ * Each listing shows only name, business name, trade, the approved logo, and
+ * the contact the tradesman chose, in a fresh random order every time. No
+ * filters, sort, counts, badges, quotes, years, buttons or message form.
+ */
+export const prerender = false;
+
+let sponsors: SponsorListing[] = [];
+try {
+  const { listSponsors } = await import('@/server/db/queries/roster');
+  sponsors = await listSponsors();
+} catch (err) {
+  console.warn('[sponsors] list unavailable', (err as Error).message);
+}
+// Every card keeps the same shape: when anyone has a logo, each card holds a
+// logo space of the same size, filled or not.
+const anyLogo = sponsors.some((s) => s.logo);
+Astro.response.headers.set('cache-control', 'public, max-age=60');
+Astro.response.headers.set('netlify-cdn-cache-control', 'public, s-maxage=300');
+---
+
+<BaseLayout
+  title={SPONSORS_HEADING}
+  description="The sponsors of St. Joseph the Worker Guild, thanked by name."
+>
+  <PageHeader title={SPONSORS_HEADING} lede={SPONSORS_INTRO} />
+
+  <Section tone="stone" labelledby="sponsors-list-title">
+    <h2 id="sponsors-list-title" class="sr-only">Sponsors</h2>
+    <p
+      class="max-w-[72ch] border-l-4 border-brass bg-paper p-5 font-sans text-[0.95rem] leading-relaxed"
+      role="note"
+    >
+      {SPONSORS_DISCLAIMER}
+    </p>
+
+    {sponsors.length === 0 ? (
+      <p class="mt-10 font-sans text-[1.0625rem] text-ash">{SPONSORS_EMPTY}</p>
+    ) : (
+      <ul class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" role="list">
+        {sponsors.map((s) => (
+          <SponsorCard s={s} logoSlot={anyLogo} />
+        ))}
+      </ul>
+    )}
+  </Section>
+</BaseLayout>

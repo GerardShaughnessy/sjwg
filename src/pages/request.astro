@@ -3,26 +3,11 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 import PageHeader from '@/components/ui/PageHeader.astro';
 import Section from '@/components/ui/Section.astro';
 import AidApplicationForm from '@/components/request/AidApplicationForm';
-import TradesmenRoster from '@/components/members/TradesmenRoster';
-import {
-  DIRECTORY_CITATION,
-  DIRECTORY_INTRO,
-  DIRECTORY_INTRO_CLOSING,
-  DIRECTORY_PRINCIPLES,
-  ETHICAL_PLEDGE_URL,
-  ROSTER_AFFIRMATION,
-  ROSTER_DISCLAIMER,
-  ROSTER_HEADING,
-  ROSTER_INTRO,
-} from '@/config/directory-terms';
 
 /*
- * The Guild's charity page. Prerendered: the application comes first, then the
- * roster of pledged tradesmen (#tradesmen). Nothing about the tradesmen is in
- * this HTML; the roster island reads them from /api/directory/roster, which
- * answers only after the visitor ticks the roster's box (a signed cookie), and
- * lists only public entries with a signed Ethical Pledge. /directory redirects
- * here (src/pages/directory.ts).
+ * The Guild's charity page, about charitable help only. Prerendered. The old
+ * roster of tradesmen that sat below the application became the sponsors
+ * page (/sponsors) in December 2026 and is not linked from here.
  */
 
 const whoWeHelp = [
@@ -162,89 +147,4 @@ const steps = [
     </div>
   </Section>
 
-  <Section tone="paper" id="tradesmen" labelledby="tradesmen-title">
-    <div class="max-w-[72ch]">
-      <h2 id="tradesmen-title" class="text-h2">
-        {ROSTER_HEADING}
-      </h2>
-      <p class="mt-4 text-[1.0625rem] leading-relaxed">{ROSTER_INTRO}</p>
-      <div
-        class="mt-6 border-l-4 border-brass bg-stone p-5 font-sans text-[0.95rem] leading-relaxed"
-        role="note"
-        aria-label="Please read"
-      >
-        {ROSTER_DISCLAIMER.map((t, i) => (
-          <p class:list={[i > 0 && 'mt-2']}>
-            {i === 0 && <strong>Please read: </strong>}
-            {t}
-          </p>
-        ))}
-      </div>
-    </div>
-
-    <div class="mt-8">
-      <TradesmenRoster client:visible affirmation={ROSTER_AFFIRMATION} pledgeUrl={ETHICAL_PLEDGE_URL} />
-      <noscript>
-        <p class="max-w-[64ch] leading-relaxed">
-          The list of tradesmen needs JavaScript. If it will not load,
-          <a href="/contact">contact the Guild</a> and we will help.
-        </p>
-      </noscript>
-    </div>
-
-    <details class="roster-why mt-10 max-w-[72ch] border-t border-mortar pt-6">
-      <summary class="cursor-pointer font-sans font-semibold">
-        Why the Guild keeps this roster
-      </summary>
-      <div class="mt-4">
-        {DIRECTORY_INTRO.map((p) => (
-          <p class="mt-4 leading-relaxed">{p}</p>
-        ))}
-        <ol class="principles mt-6">
-          {DIRECTORY_PRINCIPLES.map((pr) => (
-            <li>
-              <h3 class="font-serif text-[1.25rem]">{pr.title}</h3>
-              {pr.body.map((b) => (
-                <p class="mt-2 leading-relaxed">{b}</p>
-              ))}
-            </li>
-          ))}
-        </ol>
-        <p class="mt-6 leading-relaxed">{DIRECTORY_INTRO_CLOSING}</p>
-        <p class="mt-4 font-sans text-[0.9rem] text-ash">{DIRECTORY_CITATION}</p>
-      </div>
-    </details>
-
-    <p class="mt-8 max-w-[60ch] font-sans text-[0.85rem] leading-relaxed text-ash">
-      Many of these tradesmen belong to, or work alongside, the local unions. If you already have a
-      union contractor you trust, keep working with them. We are glad to work beside the locals, not
-      against them.
-    </p>
-  </Section>
 </BaseLayout>
-
-<style>
-  .principles {
-    list-style: none;
-    padding: 0;
-    display: grid;
-    gap: 1.25rem;
-    counter-reset: principle;
-  }
-  .principles > li {
-    counter-increment: principle;
-    position: relative;
-    border-left: 4px solid var(--color-brass);
-    padding: 0.25rem 0 0.25rem 3.25rem;
-  }
-  .principles > li::before {
-    content: counter(principle);
-    position: absolute;
-    left: 1rem;
-    top: 0.2rem;
-    font-family: var(--font-serif, serif);
-    font-size: 1.35rem;
-    line-height: 1.4;
-    opacity: 0.6;
-  }
-</style>
