@@ -16,6 +16,8 @@ import {
 } from 'drizzle-orm/pg-core';
 import type { ContactDisplay } from '../../lib/contact';
 
+export type LogoStatus = 'none' | 'pending' | 'approved' | 'rejected';
+
 /* ------------------------------------------------------------------ enums */
 export const userRole = pgEnum('user_role', ['admin', 'member']);
 export const availability = pgEnum('availability', ['available', 'limited', 'unavailable']);
@@ -100,6 +102,28 @@ export const members = pgTable(
      * (visitors can still send a message through the site). Only he can change it. See src/lib/contact.ts.
      */
     contactDisplay: text('contact_display').$type<ContactDisplay>().notNull().default('none'),
+    /** Shown on the sponsors page under the name, when set. */
+    businessName: text('business_name').notNull().default(''),
+    /**
+     * Last day this tradesman counts as an active sponsor (Guild time). Set
+     * from recorded sponsor donations (officer or Stripe) and by officers by
+     * hand. See src/server/sponsors.ts and sponsorListingWhere.
+     */
+    sponsorUntil: date('sponsor_until'),
+    /**
+     * Grace for pledge signers who were listed before the sponsor model (Dec
+     * 2026): set once by migration 0020 to 2027-01-31. Counts like sponsor_until.
+     */
+    sponsorGraceUntil: date('sponsor_grace_until'),
+    /** Latest uploaded business logo (Blobs key under member-logos/). Private until approved. */
+    logoKey: text('logo_key'),
+    /** none, pending, approved, rejected: the review state of logo_key. */
+    logoStatus: text('logo_status').$type<LogoStatus>().notNull().default('none'),
+    /** The logo an officer approved: the only one the public file route serves. */
+    logoApprovedKey: text('logo_approved_key'),
+    /** The officer's reason when a logo is not accepted. */
+    logoNote: text('logo_note').notNull().default(''),
+    logoReviewedAt: timestamp('logo_reviewed_at', { withTimezone: true }),
     sortOrder: integer('sort_order').notNull().default(0),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -111,6 +135,10 @@ export const members = pgTable(
     check(
       'members_contact_display_check',
       sql`${t.contactDisplay} in ('phone', 'email', 'both', 'none')`,
+    ),
+    check(
+      'members_logo_status_check',
+      sql`${t.logoStatus} in ('none', 'pending', 'approved', 'rejected')`,
     ),
   ],
 );
@@ -421,14 +449,49 @@ export const donations = pgTable(
     ackSentAt: timestamp('ack_sent_at', { withTimezone: true }),
     enteredBy: uuid('entered_by').references(() => appUsers.id, { onDelete: 'set null' }),
     note: text('note'),
+    /** The tradesman this gift came from, when known (sponsor donations). */
+    memberId: uuid('member_id').references(() => members.id, { onDelete: 'set null' }),
+    /** A sponsor donation: counts toward members.sponsor_until. */
+    isSponsorship: boolean('is_sponsorship').notNull().default(false),
+    /** For a sponsor donation: 'month' or 'year', the period it covers. */
+    period: text('period'),
+    /** Who at the Guild or parish received a check or cash gift. */
+    receivedBy: text('received_by'),
     createdAt: createdAt(),
   },
   (t) => [
     uniqueIndex('donations_payment_intent_idx').on(t.stripePaymentIntentId),
+    index('donations_member_idx').on(t.memberId),
+    check('donations_period_check', sql`${t.period} is null or ${t.period} in ('month', 'year')`),
     uniqueIndex('donations_invoice_idx').on(t.stripeInvoiceId),
     index('donations_received_idx').on(t.receivedAt),
     index('donations_donor_idx').on(t.donorId),
   ],
+);
+
+/**
+ * Every change to a tradesman's sponsor dates, with who made it and why: a
+ * recorded donation, an officer extending or ending it by hand, a Stripe
+ * cancellation. The dated record the review asks for (Section 3).
+ */
+export const sponsorChanges = pgTable(
+  'sponsor_changes',
+  {
+    id: id(),
+    memberId: uuid('member_id')
+      .notNull()
+      .references(() => members.id, { onDelete: 'cascade' }),
+    /** donation, extend, end, stripe-cancel */
+    kind: text('kind').notNull(),
+    donationId: uuid('donation_id').references(() => donations.id, { onDelete: 'set null' }),
+    previousUntil: date('previous_until'),
+    newUntil: date('new_until'),
+    note: text('note').notNull().default(''),
+    byUser: uuid('by_user').references(() => appUsers.id, { onDelete: 'set null' }),
+    byName: text('by_name').notNull().default(''),
+    createdAt: createdAt(),
+  },
+  (t) => [index('sponsor_changes_member_idx').on(t.memberId, t.createdAt)],
 );
 
 export const stripeEvents = pgTable(
