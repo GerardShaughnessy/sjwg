@@ -231,6 +231,8 @@ export const profileSchema = z.object({
   yearsInTrade: z.number().int().min(0).max(80).default(0),
   availability: z.enum(['available', 'limited', 'unavailable']).default('available'),
   bio: trimmed(280, 'Keep it to one line, under 280 characters.').default(''),
+  /** Shown on the sponsors page under the name. */
+  businessName: trimmed(120, 'Keep the business name under 120 characters.').default(''),
   public: z.boolean().default(false),
 });
 

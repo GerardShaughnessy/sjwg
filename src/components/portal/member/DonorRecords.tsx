@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { donations, type DonationView, type ManualDonation } from '@/lib/api';
+import { donations, members as membersApi, type DonationView, type ManualDonation } from '@/lib/api';
+import { RecordSponsorDonationForm } from '../admin/SponsorPanel';
+import { SPONSOR_INVITE_LINE } from '@/lib/sponsor';
 import { useResource } from '@/lib/hooks';
 import { DONATION_FUNDS, GIVING_LEVELS } from '@/config/site';
 import {
@@ -48,6 +50,8 @@ export default function DonorRecords() {
   const [fields, setFields] = useState<Record<string, string>>({});
   const [pending, setPending] = useState(false);
   const [showForm, setShowForm] = useState(false);
+  const [showSponsor, setShowSponsor] = useState(false);
+  const people = useResource(() => (showSponsor ? membersApi.list() : Promise.resolve([])), [showSponsor]);
 
   const list = data ?? [];
   const total = list.reduce((s, d) => s + d.amountCents, 0) / 100;
@@ -111,6 +115,14 @@ export default function DonorRecords() {
         <div className="flex flex-wrap gap-3">
           <button
             type="button"
+            onClick={() => setShowSponsor((s) => !s)}
+            className={btnSecondary}
+            aria-expanded={showSponsor}
+          >
+            {showSponsor ? 'Hide the sponsor form' : 'Record a sponsor donation'}
+          </button>
+          <button
+            type="button"
             onClick={() => setShowForm((s) => !s)}
             className={btnPrimary}
             aria-expanded={showForm}
@@ -122,6 +134,20 @@ export default function DonorRecords() {
           </a>
         </div>
       </div>
+
+      {showSponsor && (
+        <div className="border-brass bg-paper mt-6 flex flex-col gap-3 border-t-4 p-6">
+          <h3 className="font-sans text-[1.05rem] font-semibold">Record a sponsor donation</h3>
+          <p className="text-ash max-w-[64ch] font-sans text-[0.9rem]">
+            For a tradesman's check or cash gift received through the parish. {SPONSOR_INVITE_LINE}{' '}
+            Recording a gift at the minimum extends the sponsorship; it sends no email.
+          </p>
+          {people.error && <ErrorStrip>{people.error}</ErrorStrip>}
+          <RecordSponsorDonationForm
+            members={(people.data ?? []).map((m) => ({ id: m.id, name: m.name, trade: m.trade }))}
+          />
+        </div>
+      )}
 
       {showForm && (
         <form
@@ -341,7 +367,11 @@ export default function DonorRecords() {
                     </td>
                     <td className="py-2 pr-4 text-right whitespace-nowrap">
                       {money(d.amount)}
-                      {d.recurring ? (
+                      {d.isSponsorship ? (
+                        <span className="text-ash block text-[0.8rem]">
+                          sponsor, {d.period === 'year' ? 'yearly' : 'monthly'}
+                        </span>
+                      ) : d.recurring ? (
                         <span className="text-ash block text-[0.8rem]">monthly</span>
                       ) : null}
                     </td>
@@ -354,7 +384,7 @@ export default function DonorRecords() {
                           d.ackStatus === 'pending_review' ? 'text-brick font-semibold' : 'text-ash'
                         }
                       >
-                        {ACK[d.ackStatus]}
+                        {d.isSponsorship && d.ackStatus === 'sent' ? 'Thanked' : ACK[d.ackStatus]}
                       </span>
                       {d.ackStatus !== 'sent' && d.ackStatus !== 'not_required' && (
                         <button

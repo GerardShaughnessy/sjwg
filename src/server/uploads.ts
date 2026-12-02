@@ -101,6 +101,22 @@ export async function putSponsorLogo(sponsorId: string, v: Validated) {
   return key;
 }
 
+/**
+ * A tradesman's business logo, for the sponsors page once an officer approves
+ * it. Same checks as sponsor logos (PNG, JPEG, WebP or SVG by their first
+ * bytes, 1 MB at most); SVG is served with a sandbox CSP (fileResponse) and
+ * shown only through an <img>, so its scripts never run.
+ */
+export async function putMemberLogo(memberId: string, v: Validated) {
+  const { createHash } = await import('node:crypto');
+  const hash = createHash('sha256').update(v.bytes).digest('hex').slice(0, 12);
+  const key = `member-logos/${memberId}/${hash}.${v.ext}`;
+  await uploadStore().set(key, new Blob([v.bytes as BlobPart]), {
+    metadata: { contentType: v.contentType, size: v.bytes.byteLength },
+  });
+  return key;
+}
+
 export async function putMemberPhoto(memberId: string, v: Validated) {
   const { createHash } = await import('node:crypto');
   const hash = createHash('sha256').update(v.bytes).digest('hex').slice(0, 8);

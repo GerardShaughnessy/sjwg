@@ -6,6 +6,10 @@
 import type { FormKind, GuildEvent, Member, RequestAnswers, RequestStatus, Urgency } from './types';
 import { emit } from './storage';
 import type { ContactDisplay } from './contact';
+import type { SponsorPeriod, SponsorState } from './sponsor';
+import type { LogoView } from '@/server/member-logo';
+import type { SponsorDonationResult, SponsorHistoryItem } from '@/server/sponsors';
+export type { LogoView, SponsorDonationResult, SponsorHistoryItem };
 export { subscribe, getVersion } from './storage';
 
 export class ApiError extends Error {
@@ -259,6 +263,9 @@ export const me = {
       insured?: boolean;
       pledgeSigned?: boolean;
       canPublish?: boolean;
+      sponsor?: SponsorState | null;
+      logo?: LogoView | null;
+      onlineGiving?: boolean;
     }>('/api/me'),
   updateProfile: (
     patch: Omit<Member, 'id' | 'photo'> & {
@@ -267,6 +274,7 @@ export const me = {
       publicPhone: string;
       /** What the public listing shows: phone, email, both, or none. */
       contactDisplay?: ContactDisplay;
+      businessName?: string;
     },
   ) => mutate<{ member: Member; rebuild: Rebuild }>('/api/me/profile', json('PUT', patch)),
 };
@@ -376,6 +384,10 @@ export interface DonationView {
   ackStatus: 'not_required' | 'pending_review' | 'sent' | 'manual';
   note: string;
   stripe: boolean;
+  memberId: string | null;
+  isSponsorship: boolean;
+  period: 'month' | 'year' | null;
+  receivedBy: string;
 }
 export interface ManualDonation {
   donorName: string;
@@ -572,6 +584,7 @@ export interface RemindResult {
 /* ---------------------------------------------------------------- members */
 export interface MemberAdmin extends Member {
   public: boolean;
+  businessName: string;
   sortOrder: number;
   privatePhone: string;
   privateEmail: string;
@@ -609,6 +622,58 @@ export const members = {
     mutate<{ member: MemberAdmin; rebuild: Rebuild }>(`/api/members/${id}/photo`, {
       method: 'DELETE',
     }),
+};
+
+/* --------------------------------------------------------------- sponsors */
+export interface SponsorDonationInput {
+  amountCents: number;
+  receivedAt: string;
+  method: 'check' | 'cash';
+  period: SponsorPeriod;
+  receivedBy: string;
+  note: string;
+}
+export interface SponsorshipView {
+  sponsorUntil: string | null;
+  sponsorGraceUntil: string | null;
+  state: SponsorState;
+  history: SponsorHistoryItem[];
+}
+
+export const sponsorship = {
+  get: (memberId: string) => call<SponsorshipView>(`/api/members/${memberId}/sponsorship`),
+  /** Officers: a check or cash sponsor donation received through the parish. */
+  record: (memberId: string, input: SponsorDonationInput) =>
+    mutate<SponsorDonationResult>(
+      `/api/members/${memberId}/sponsor-donations`,
+      json('POST', input),
+    ),
+  /** Officers: extend to a given last day, or end it. A note is required. */
+  change: (
+    memberId: string,
+    change: { action: 'extend'; until: string; note: string } | { action: 'end'; note: string },
+  ) =>
+    mutate<{ sponsorUntil: string | null; sponsorGraceUntil: string | null; state: SponsorState }>(
+      `/api/members/${memberId}/sponsorship`,
+      json('PUT', change),
+    ),
+  /** A signed-in tradesman starts an online sponsor donation (only while online giving is on). */
+  checkout: (period: SponsorPeriod) =>
+    call<{ url: string }>('/api/me/sponsor-checkout', json('POST', { period })),
+};
+
+export const memberLogo = {
+  /** The logo file as is (no resizing: SVG and transparent PNGs must stay intact). */
+  async upload(memberId: string, file: File) {
+    return mutate<{ logo: LogoView }>(
+      `/api/members/${memberId}/logo`,
+      json('POST', { name: file.name, dataBase64: await toBase64(file) }),
+    );
+  },
+  remove: (memberId: string) =>
+    mutate<{ logo: LogoView }>(`/api/members/${memberId}/logo`, { method: 'DELETE' }),
+  review: (memberId: string, r: { action: 'approve' } | { action: 'reject'; note: string }) =>
+    mutate<{ logo: LogoView }>(`/api/members/${memberId}/logo`, json('PUT', r)),
 };
 
 /* ---------------------------------------------------------- service hours */

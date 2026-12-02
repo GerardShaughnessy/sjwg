@@ -18,6 +18,10 @@ export function donationView(d: typeof donations.$inferSelect) {
     ackStatus: d.ackStatus,
     note: d.note ?? '',
     stripe: Boolean(d.stripePaymentIntentId || d.stripeInvoiceId),
+    memberId: d.memberId,
+    isSponsorship: d.isSponsorship,
+    period: (d.period as 'month' | 'year' | null) ?? null,
+    receivedBy: d.receivedBy ?? '',
   };
 }
 export type DonationView = ReturnType<typeof donationView>;
@@ -42,6 +46,8 @@ export function donationsCsv(list: DonationView[]) {
       fund: d.fund,
       tier: d.tier,
       recurring: d.recurring ? 'yes' : 'no',
+      sponsor: d.isSponsorship ? (d.period === 'year' ? 'yearly' : 'monthly') : '',
+      received_by: d.receivedBy,
       acknowledgment: d.ackStatus,
       note: d.note,
     })),

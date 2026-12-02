@@ -44,6 +44,7 @@ const displayOf = (m: MemberAdmin): ContactDisplay =>
 
 const toInput = (m: MemberAdmin): MemberInput => ({
   name: m.name,
+  businessName: m.businessName ?? '',
   trade: m.trade,
   areas: m.areas,
   yearsInTrade: m.yearsInTrade,
@@ -57,7 +58,7 @@ const toInput = (m: MemberAdmin): MemberInput => ({
 });
 
 /**
- * The edit form for one directory entry. Used by the full list below and by
+ * The edit form for one tradesman's entry. Used by the full list below and by
  * the Tradesmen page, which opens it for the person selected there.
  */
 export function MemberEditForm({
@@ -115,12 +116,19 @@ export function MemberEditForm({
     <form onSubmit={save} className="flex flex-col gap-5 font-sans">
       <h2 className="text-h2 font-serif">Edit {form.name || 'member'}</h2>
       <p className="text-ash text-[0.95rem]">
-        They can edit most of this themselves in My entry once they have a login.
+        They can edit most of this themselves in My listing once they have a login.
       </p>
       <Labeled label="Name as listed" error={fields.name}>
         <input
           value={form.name}
           onChange={(e) => setForm({ ...form, name: e.target.value })}
+          className={inputCls}
+        />
+      </Labeled>
+      <Labeled label="Business name" hint="Optional. Shown on the sponsors page." error={fields.businessName}>
+        <input
+          value={form.businessName}
+          onChange={(e) => setForm({ ...form, businessName: e.target.value })}
           className={inputCls}
         />
       </Labeled>
@@ -201,7 +209,7 @@ export function MemberEditForm({
           <p className="text-brick mt-1 text-[0.95rem] font-semibold">{fields.areas}</p>
         )}
       </fieldset>
-      <Labeled label="One line in their own words" error={fields.bio}>
+      <Labeled label="One line in their own words" hint="Kept on file. Not shown publicly." error={fields.bio}>
         <textarea
           value={form.bio}
           onChange={(e) => setForm({ ...form, bio: e.target.value })}
@@ -213,7 +221,7 @@ export function MemberEditForm({
       <div className="grid gap-4 sm:grid-cols-2">
         <Labeled
           label="Phone (private)"
-          hint="Officers only. Shown in the directory only if there is no public phone and the tradesman turns on that setting."
+          hint="Officers only. Shown on the sponsors page only if there is no public phone and the tradesman chooses to show a phone."
           error={fields.privatePhone}
         >
           <input
@@ -225,7 +233,7 @@ export function MemberEditForm({
         </Labeled>
         <Labeled
           label="Email (private)"
-          hint="Officers only. Used for paperwork and contact if they have no login yet. Shown in the directory only if there is no public email and the tradesman turns on that setting."
+          hint="Officers only. Used for paperwork and contact if they have no login yet. Shown on the sponsors page only if there is no public email and the tradesman chooses to show an email."
           error={fields.privateEmail}
         >
           <input
@@ -238,7 +246,7 @@ export function MemberEditForm({
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <Labeled
-          label="Public email (shown in the directory)"
+          label="Public email"
           hint="Shown instead of the private email when the tradesman shows their contact."
           error={fields.publicEmail}
         >
@@ -263,17 +271,17 @@ export function MemberEditForm({
         </Labeled>
       </div>
       <p className="text-[0.95rem]">
-        <span className="font-semibold">Contact on the public listing: </span>
+        <span className="font-semibold">Contact on the sponsors page: </span>
         {CONTACT_DISPLAY_LABELS[display]}
         {display !== 'none' && shownContact && (
-          <span className="block">Visitors see {shownContact}.</span>
+          <span className="block">The page shows {shownContact}.</span>
         )}
         {display !== 'none' && !shownContact && (
           <span className="block">Nothing on file for that choice, so none is shown.</span>
         )}
         <span className="text-ash block text-[0.9rem]">
-          Only the tradesman can change this, from My entry in their portal, because it needs their
-          consent.
+          Only the tradesman can change this, from My listing in their portal, because it needs
+          their consent.
         </span>
       </p>
       <label className="border-brass bg-paper flex items-start gap-3 border-l-4 px-4 py-3">
@@ -284,10 +292,11 @@ export function MemberEditForm({
           onChange={(e) => setForm({ ...form, public: e.target.checked })}
         />
         <span>
-          <span className="font-semibold">Listed in the public directory.</span>
+          <span className="font-semibold">Show on the sponsors page.</span>
           <span className="text-ash block text-[0.9rem]">
-            Only with their consent. Name, trade, areas, years, and the line above are shown. The
-            phone or email is shown only if they choose to show it.
+            Only with their consent, and only while they have a signed Ethical Pledge and are an
+            active sponsor. Name, business name, trade, the approved logo, and the contact they
+            chose are shown.
           </span>
         </span>
       </label>

@@ -34,6 +34,10 @@ import {
   type Todo,
   type Tone,
 } from './portal-status';
+import { PLEDGE_DOC_KINDS } from './agreement-rules';
+import { logoView, type LogoView } from './member-logo';
+import { sponsorState, type SponsorState } from '@/lib/sponsor';
+import { guildToday } from '@/lib/insurance';
 
 const DAY = 24 * 3600 * 1000;
 
@@ -104,6 +108,16 @@ export interface TradesmanRow {
   needsAction: boolean;
   documents: MemberDocView[];
   signRequests: SignRequestView[];
+  businessName: string;
+  sponsorUntil: string | null;
+  sponsorGraceUntil: string | null;
+  /** Today's sponsor state (Guild time). */
+  sponsor: SponsorState;
+  /** A signed, not voided Ethical Pledge (alone or in the packet), any version. */
+  pledgeSigned: boolean;
+  /** On the public sponsors page today: public, pledged, and an active sponsor. */
+  shownOnSponsors: boolean;
+  logo: LogoView;
 }
 
 export async function upcomingEvents(now: Date, limit = 3): Promise<UpcomingEvent[]> {
@@ -175,6 +189,7 @@ export async function tradesmenRoster(now: Date): Promise<TradesmanRow[]> {
       ),
   ]);
   const invited = new Set(invites.map((i) => i.memberId));
+  const today = guildToday(now);
   const docsBy = group(docs, (d) => d.memberId);
   const signsBy = group(
     signs.filter((s) => s.memberId),
@@ -195,6 +210,15 @@ export async function tradesmenRoster(now: Date): Promise<TradesmanRow[]> {
       invited: invited.has(m.id) && !accountEmail,
       now,
     });
+    const sponsor = sponsorState(m, today);
+    const pledgeSigned = mySigns.some(
+      (r) =>
+        r.status === 'signed' &&
+        Boolean(r.signedAt) &&
+        (PLEDGE_DOC_KINDS as readonly string[]).includes(r.docKind),
+    );
+    const logo = logoView(m);
+    const logoPending = logo.status === 'pending';
     out.push({
       id: m.id,
       name: m.name,
@@ -213,10 +237,17 @@ export async function tradesmenRoster(now: Date): Promise<TradesmanRow[]> {
       checklist: s.checklist,
       done: s.done,
       tone: s.tone,
-      note: s.note,
-      needsAction: s.needsAction,
+      note: logoPending && s.note.startsWith('Ready') ? 'Logo to review' : s.note,
+      needsAction: s.needsAction || logoPending,
       documents: myDocs,
       signRequests: mySigns.filter((r) => r.status !== 'voided'),
+      businessName: m.businessName,
+      sponsorUntil: m.sponsorUntil,
+      sponsorGraceUntil: m.sponsorGraceUntil,
+      sponsor,
+      pledgeSigned,
+      shownOnSponsors: m.public && pledgeSigned && sponsor.kind !== 'none',
+      logo,
     });
   }
   return out;

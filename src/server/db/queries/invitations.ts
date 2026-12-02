@@ -257,6 +257,7 @@ export async function complete(
     const entry = await createMember({
       name: authUser.name || row.name || row.email,
       trade: setup.trade,
+      businessName: '',
       areas: [],
       yearsInTrade: 0,
       bio: '',

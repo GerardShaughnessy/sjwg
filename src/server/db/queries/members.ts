@@ -22,6 +22,7 @@ export function memberView(m: typeof members.$inferSelect, accountEmail: string 
     areas: m.areas,
     yearsInTrade: m.yearsInTrade,
     bio: m.bio,
+    businessName: m.businessName,
     photo: photoUrl(m.photoKey),
     public: m.public,
     sortOrder: m.sortOrder,

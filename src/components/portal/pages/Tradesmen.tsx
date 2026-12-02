@@ -11,16 +11,18 @@ import SigningPanel from '../admin/SigningPanel';
 import { RemindEveryone } from '../agreements';
 import DocumentsReview from '../admin/DocumentsReview';
 import MembersAdmin from '../admin/MembersAdmin';
+import { LogoReview, SponsorBadge, SponsorPanel } from '../admin/SponsorPanel';
 import { ErrorStrip, Loading, msg, Status } from '../ui';
 import { Badge, Card, Checklist, Dot, pBtn, pBtnQuiet, pLink, SubTabs, type Tone } from '../layout';
 
-type Filter = 'all' | 'action' | 'insurance' | 'listed' | 'unlisted';
+type Filter = 'all' | 'action' | 'insurance' | 'logo' | 'sponsors' | 'unsponsored';
 const FILTERS: [Filter, string][] = [
   ['all', 'All'],
   ['action', 'Needs action'],
   ['insurance', 'Insurance to review'],
-  ['listed', 'Listed'],
-  ['unlisted', 'Not listed'],
+  ['logo', 'Logo to review'],
+  ['sponsors', 'Sponsors'],
+  ['unsponsored', 'Not sponsors'],
 ];
 type Sign = TradesmanRow['signRequests'][number];
 const hasPendingInsurance = (t: TradesmanRow) => t.documents.some(isPendingInsurance);
@@ -53,7 +55,7 @@ export default function TradesmenPage({
           ),
         },
         { id: 'documents', label: 'All documents', content: <DocumentsReview /> },
-        { id: 'entries', label: 'All directory entries', content: <MembersAdmin areas={areas} /> },
+        { id: 'entries', label: 'All entries', content: <MembersAdmin areas={areas} /> },
       ]}
     />
   );
@@ -77,11 +79,13 @@ function Roster({ areas }: { areas: string[] }) {
       ? t.needsAction
       : filter === 'insurance'
         ? hasPendingInsurance(t)
-        : filter === 'listed'
-          ? t.listed
-          : filter === 'unlisted'
-            ? !t.listed
-            : true,
+        : filter === 'logo'
+          ? t.logo.status === 'pending'
+          : filter === 'sponsors'
+            ? t.sponsor.kind !== 'none'
+            : filter === 'unsponsored'
+              ? t.sponsor.kind === 'none'
+              : true,
   );
   const sel = all.find((t) => t.id === selId) ?? shown[0] ?? null;
   // Remember an auto-selected first row, so after an action the same person
@@ -126,6 +130,7 @@ function Roster({ areas }: { areas: string[] }) {
               {label}
               {f === 'action' && data ? ` (${all.filter((t) => t.needsAction).length})` : ''}
               {f === 'insurance' && data ? ` (${all.filter(hasPendingInsurance).length})` : ''}
+              {f === 'logo' && data ? ` (${all.filter((t) => t.logo.status === 'pending').length})` : ''}
             </button>
           ))}
         </div>
@@ -137,7 +142,9 @@ function Roster({ areas }: { areas: string[] }) {
               ? 'Nobody needs anything from an officer.'
               : filter === 'insurance'
                 ? 'No proof of insurance is waiting for a site Admin.'
-                : 'Nobody here yet.'}
+                : filter === 'logo'
+                  ? 'No logo is waiting for review.'
+                  : 'Nobody here yet.'}
           </p>
         )}
         <ul className="-mx-2 flex flex-col font-sans">
@@ -248,7 +255,7 @@ function Detail({
   }
   const sendPacket = () =>
     act(async () => {
-      if (!email) throw new Error('Add a private email to the directory entry first.');
+      if (!email) throw new Error('Add a private email to the entry first.');
       report(
         await signing.send({ docKind: 'listing-packet', memberId: t.id, name: t.name, email }),
         'Sent the listing packet to',
@@ -325,7 +332,10 @@ function Detail({
           </p>
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-2">
-          <Badge tone={t.listed ? 'done' : 'neutral'}>{t.listed ? 'Listed' : 'Not listed'}</Badge>
+          <SponsorBadge state={t.sponsor} />
+          <Badge tone={t.shownOnSponsors ? 'done' : 'neutral'}>
+            {t.shownOnSponsors ? 'On the sponsors page' : 'Not on the sponsors page'}
+          </Badge>
           {!t.accountEmail && (
             <button
               type="button"
@@ -431,6 +441,20 @@ function Detail({
         </Card>
       </div>
 
+      <div className="grid gap-6 xl:grid-cols-2">
+        <Card title="Sponsorship">
+          <SponsorPanel memberId={t.id} memberName={t.name} />
+          <p className="text-ash mt-4 font-sans text-[0.85rem]">
+            Shown on the sponsors page only with all three: their box ticked on My listing (
+            {t.listed ? 'yes' : 'no'}), a signed Ethical Pledge ({t.pledgeSigned ? 'yes' : 'no'}),
+            and an active sponsorship or grace period ({t.sponsor.kind !== 'none' ? 'yes' : 'no'}).
+          </p>
+        </Card>
+        <Card title="Business logo">
+          <LogoReview key={`${t.logo.status}-${t.logo.previewUrl}`} memberId={t.id} logo={t.logo} />
+        </Card>
+      </div>
+
       <Card title="Documents to review">
         {pending.length === 0 ? (
           <p className="text-ash font-sans">Nothing waiting for review.</p>
@@ -456,7 +480,7 @@ function Detail({
       </Card>
 
       <Card
-        title="Directory entry"
+        title="Entry"
         action={
           <button
             type="button"
@@ -472,18 +496,9 @@ function Detail({
           <MemberEditById id={t.id} areas={areas} onDone={() => setEditing(false)} />
         ) : (
           <div className="flex flex-col gap-2 font-sans">
-            <p>
-              {[
-                t.trade,
-                `${t.yearsInTrade} ${t.yearsInTrade === 1 ? 'year' : 'years'}`,
-                t.areas.join(', '),
-              ]
-                .filter(Boolean)
-                .join(' · ')}
-            </p>
-            {t.bio && <p className="italic">“{t.bio}”</p>}
+            <p>{[t.name, t.businessName, t.trade].filter(Boolean).join(' · ')}</p>
             <p className="text-ash text-[0.9rem]">
-              Contact on the public listing: {CONTACT_DISPLAY_LABELS[t.contactDisplay]}. Only they can
+              Contact on the sponsors page: {CONTACT_DISPLAY_LABELS[t.contactDisplay]}. Only they can
               change this.
             </p>
           </div>
