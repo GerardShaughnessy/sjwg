@@ -184,7 +184,7 @@ export function RecordSponsorDonationForm({
           />
         </div>
       )}
-      <form onSubmit={save} className="grid gap-4 md:grid-cols-2" aria-label="Record a sponsor donation">
+      <form onSubmit={save} className="grid gap-4 sm:grid-cols-2" aria-label="Record a sponsor donation">
         {!memberId && (
           <div className="md:col-span-2">
             <Labeled label="Tradesman" error={fields.member}>
@@ -218,7 +218,7 @@ export function RecordSponsorDonationForm({
         </Labeled>
         <fieldset className="flex flex-col gap-1 font-sans">
           <legend className="font-semibold">Method</legend>
-          <div className="mt-1 flex gap-5">
+          <div className="mt-1 flex flex-wrap gap-x-5 gap-y-2">
             {(['check', 'cash'] as const).map((m) => (
               <label key={m} className="flex items-center gap-2">
                 <input
@@ -235,7 +235,7 @@ export function RecordSponsorDonationForm({
         </fieldset>
         <fieldset className="flex flex-col gap-1 font-sans">
           <legend className="font-semibold">Frequency</legend>
-          <div className="mt-1 flex gap-5">
+          <div className="mt-1 flex flex-wrap gap-x-5 gap-y-2">
             {(['month', 'year'] as SponsorPeriod[]).map((p) => (
               <label key={p} className="flex items-center gap-2">
                 <input

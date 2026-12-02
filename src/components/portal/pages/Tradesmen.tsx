@@ -441,7 +441,7 @@ function Detail({
         </Card>
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-2">
+      <div className="flex flex-col gap-6">
         <Card title="Sponsorship">
           <SponsorPanel memberId={t.id} memberName={t.name} />
           <p className="text-ash mt-4 font-sans text-[0.85rem]">
