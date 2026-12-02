@@ -1,4 +1,4 @@
-/** Trade and area helpers. The directory's trade filter lists the trades members actually have. */
+/** Trade and area helpers for the portal. */
 export const NOT_SURE = 'Not sure';
 
 /** The trades officers pick from in the portal. "Other" lets them type one in. */
@@ -39,7 +39,7 @@ export const COMMON_TRADES = [
 
 export const OTHER_TRADE = 'Other';
 
-/** Directory order: by trade, then by name. */
+/** Portal list order: by trade, then by name. */
 export function byTradeThenName<T extends { trade: string; name: string }>(a: T, b: T): number {
   return a.trade.localeCompare(b.trade) || a.name.localeCompare(b.name);
 }

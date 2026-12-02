@@ -334,7 +334,7 @@ export function MemberEditById({
 }
 
 /**
- * Officers invite men and manage every directory entry. Inviting is the way in:
+ * Officers invite tradesmen and manage every entry. Inviting is the way in:
  * the man sets up his own entry from the link, then it shows in the list here.
  */
 export default function MembersAdmin({ areas }: { areas: string[] }) {

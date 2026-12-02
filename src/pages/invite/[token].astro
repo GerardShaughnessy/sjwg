@@ -17,7 +17,7 @@ const ROLE_LINE = { admin: 'as a Guild officer', member: 'as a Guild member' } a
     <>
       <PageHeader
         title="Welcome to the Guild Portal"
-        lede={`You were invited ${ROLE_LINE[result.row.role]}. ${needsEntry ? 'Set up your account here. Your directory entry stays private until you choose to list it.' : 'Set a password and you are in.'}`}
+        lede={`You were invited ${ROLE_LINE[result.row.role]}. ${needsEntry ? 'Set up your account here. Your entry stays private. Names appear on the sponsors page only for sponsors.' : 'Set a password and you are in.'}`}
       />
       <div class="wrap py-12 md:py-16">
         <AcceptInviteForm

@@ -5,7 +5,6 @@
  * pass `now`, so this is easy to test.
  */
 import { pledgeCountsForPublishing } from './agreement-rules';
-import { SHOW_INSURED_BADGE } from '@/config/site';
 
 export type Tone = 'done' | 'waiting' | 'attention' | 'neutral';
 
@@ -295,7 +294,7 @@ export function tradesmanStatus(input: {
     else if (soon) note = `${shortLabel(soon.key)} ${lowerFirst(soon.detail)}`;
     else if (missing.length === 1) note = `Needs ${shortLabel(missing[0]).toLowerCase()}`;
     else if (missing.length > 1) note = `Needs ${missing.length} documents`;
-    else note = listed ? 'Ready' : 'Ready, not listed';
+    else note = listed ? 'Ready' : 'Ready, not shown publicly';
   }
 
   const needsAction =
@@ -395,13 +394,11 @@ export function memberTodos(input: {
       out.push({
         id: `doc-${kind}`,
         title: `Upload your ${lower}`,
-        // Insurance is not required to be listed; it earns the Insured badge when that is shown.
+        // Insurance is kept on file for the Guild; nothing about it is shown publicly.
         detail:
           kind === 'insurance'
-            ? SHOW_INSURED_BADGE
-              ? 'Upload proof of general liability insurance to earn the Insured badge.'
-              : 'Upload proof of general liability insurance for the Guild to keep on file.'
-            : 'Needed before your listing goes live.',
+            ? 'Upload proof of general liability insurance for the Guild to keep on file.'
+            : 'The Guild asks every pledged tradesman for this.',
         tab: 'listing',
         action: 'Upload',
         tone: 'neutral',

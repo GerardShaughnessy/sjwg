@@ -10,7 +10,7 @@ interface Props {
   token: string;
   email: string;
   name: string;
-  /** No directory entry yet: he sets one up here (trade and phone), and finishes it in My entry. */
+  /** No entry yet: he sets one up here (trade and phone), and finishes it in My listing. */
   needsEntry: boolean;
 }
 
@@ -152,7 +152,7 @@ export default function AcceptInviteForm({ token, email, name: initialName, need
             id="phone"
             label="Phone"
             optional
-            hint="Officers only. Shown in the directory only if you turn that on in My entry."
+            hint="Kept private by the Guild. Shown on the sponsors page only if you choose that in My listing."
             type="tel"
             inputMode="tel"
             value={phone}

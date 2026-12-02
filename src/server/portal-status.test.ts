@@ -159,7 +159,7 @@ describe('officer status for a tradesman', () => {
     expect(s).toMatchObject({ note: 'Ready', tone: 'done', needsAction: false, done: 4 });
     expect(
       tradesmanStatus({ docs: allGood, signs: [sign('signed')], listed: false, now: NOW }).note,
-    ).toBe('Ready, not listed');
+    ).toBe('Ready, not shown publicly');
   });
 
   it('puts documents to review first and needs action', () => {

@@ -158,7 +158,7 @@ export default function PortalApp({ session, events, areas, helpContacts = [] }:
       id: 'listing',
       label: 'My listing',
       title: 'My listing',
-      lede: 'Your directory entry, your documents, and your paperwork, in one place.',
+      lede: 'Your listing, sponsor status, documents, and paperwork, in one place.',
       content: (
         <MyListing
           session={session}
@@ -215,7 +215,7 @@ export default function PortalApp({ session, events, areas, helpContacts = [] }:
       count: badges.tradesmen,
       countLabel: n('tradesmen', 'tradesman needs action', 'tradesmen need action'),
       title: 'Tradesmen',
-      lede: 'Everyone listed or on the way: their checklist, documents, and paperwork.',
+      lede: 'Every tradesman, pledged or on the way: sponsor status, checklist, documents, and paperwork.',
       content: (
         <TradesmenPage
           areas={areas}
@@ -321,7 +321,7 @@ export default function PortalApp({ session, events, areas, helpContacts = [] }:
       label: 'My own listing',
       group: 'You',
       title: 'My own listing',
-      lede: 'Your directory entry and paperwork, like every tradesman.',
+      lede: 'Your listing and paperwork, like every tradesman.',
       content: (
         <MyListing
           session={session}

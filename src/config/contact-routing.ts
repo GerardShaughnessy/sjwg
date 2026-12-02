@@ -13,7 +13,7 @@ export const INBOX = {
 export const CONTACT_TOPICS = [
   { label: 'Events or the Christmas party', to: [INBOX.michael] },
   { label: 'Donations and giving', to: [INBOX.michael, INBOX.greg, INBOX.secretary] },
-  { label: 'Joining, volunteering, or the directory', to: [INBOX.greg] },
+  { label: 'Joining or volunteering', to: [INBOX.greg] },
   { label: 'Parishes and partnerships', to: [INBOX.greg] },
   { label: 'Guild meetings and Holy Hours', to: [INBOX.greg] },
   { label: 'Calendar, records, or a general question', to: [INBOX.secretary] },

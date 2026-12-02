@@ -148,17 +148,20 @@ export const HELP_SECTIONS: HelpSection[] = [
         id: 'listing',
         title: 'My listing',
         body: [
-          'My listing holds your checklist, your documents, and your directory entry. The checklist shows each item as done, being reviewed, not accepted, expired, or not uploaded.',
+          'My listing holds your checklist, your documents, your sponsor status, and your listing: what the Guild\'s sponsors page shows for you if you are a sponsor. The checklist shows each item as done, being reviewed, not accepted, expired, or not uploaded.',
         ],
         steps: [
-          'Fill in your name as listed, your trade, your years in the trade, and the areas you serve.',
-          'Write one line about yourself in your own words. Keep it under 280 characters.',
-          'Add a photo if you like.',
-          'Check the preview, then press Save entry.',
+          'Fill in your name as listed, your business name if you have one, and your trade.',
+          'Choose what the sponsors page shows for contact: phone, email, both, or neither.',
+          'Check the preview, then press Save listing.',
+        ],
+        notes: [
+          'Years in the trade, the areas you serve, and the one line about yourself are no longer shown anywhere public. What you entered before stays on file with the Guild.',
+          'Your photo is for the Guild\'s records and the portal only.',
         ],
         shot: shot(
           'listing',
-          'The My listing page with the checklist, documents, and the directory entry form.',
+          'The My listing page with the sponsor status, the preview of the sponsors page listing, and the logo upload.',
           'My listing. Sample data.',
         ),
       },
@@ -179,6 +182,7 @@ export const HELP_SECTIONS: HelpSection[] = [
           'If the Guild sends you a fresh link, older links keep working until the new one expires.',
           'If a page says "This version has been replaced", look for a newer email, or ask an officer to send it again.',
           'Would rather sign on paper? Reply to the email.',
+          'The Listing Agreement and the pledge\'s listing promise are being reviewed for the sponsor model. Until the Board votes, the papers stay as they are (to confirm).',
         ],
       },
       {
@@ -194,42 +198,56 @@ export const HELP_SECTIONS: HelpSection[] = [
           'Each document shows Waiting for review, Verified, or Not accepted. If the Guild leaves a note, you see it there.',
           'You can delete a document only while it is still waiting for review.',
           'You get a reminder on Home 30 days before a license or policy expires.',
-          'Proof of insurance is kept on file. It is not shown on your public listing right now.',
+          'Proof of insurance is kept on file for the Guild. It is never shown publicly.',
         ],
       },
       {
         id: 'public',
-        title: 'Going public',
+        title: 'Sponsors and the sponsors page',
         body: [
-          'Your listing shows on the public roster only after you sign the Ethical Pledge. Until then, the box "List me in the public directory." stays greyed out.',
-          'The Guild also asks for your Baptism and Confirmation certificates and proof of insurance. Your checklist shows what is left.',
+          "The Guild's sponsors page (sjwg.org/sponsors) thanks its sponsors by name. It is an acknowledgment, not a directory or an advertisement.",
+          "Pledged tradesmen may become sponsors of the Guild with a donation of $25 a month or $200 a year. Sponsors are thanked by name on the Guild's sponsors page.",
+          'Your listing shows there only when all three are true: you ticked "Show my name on the sponsors page.", you have signed the Ethical Pledge, and you are a sponsor (or in the grace period).',
+          'Your sponsor status is on My listing: "Sponsor through" a date, "Grace period through Jan 31, 2027", or "Not a sponsor".',
         ],
         steps: [
-          'Sign the Ethical Pledge (it is in your listing packet).',
-          'Tick "List me in the public directory."',
-          'Press Save entry. The public site updates in a few minutes.',
+          'For now, give by check or cash through St. Mary of Victories, with "St. Joseph the Worker Guild" on the memo line. Tell an officer it is a sponsor donation, monthly or yearly.',
+          'An officer records it in the portal. That turns your listing on (or keeps it on) for a month or a year.',
+          'Tick "Show my name on the sponsors page." and press Save listing.',
         ],
         notes: [
-          'You can hide your listing and show it again anytime. Only someone who has not signed the Ethical Pledge needs to sign it first.',
+          'Grace period: anyone shown on the old public roster when this changed (a public entry with a signed Ethical Pledge) stays on the sponsors page through January 31, 2027 without a donation.',
+          'A donation is a gift to the parish while the Guild waits for its 501(c)(3) letter. The Guild sends a thank-you note, not a tax receipt. Keep the receipt or giving statement from St. Mary of Victories (to confirm with the parish).',
+          'You can take your name off the sponsors page at any time by unticking the box. A sponsorship that is not renewed ends after its last day.',
+          'Online monthly donations are built but turned off until the Guild\'s 501(c)(3) letter arrives.',
+        ],
+      },
+      {
+        id: 'logo',
+        title: 'Your business logo',
+        body: [
+          'Sponsors can show their business logo with their listing on the sponsors page, at a small, uniform size.',
+        ],
+        steps: [
+          'On My listing, under Business logo, press Upload a logo.',
+          'Pick a PNG, JPEG, WebP, or SVG file, up to 1 MB. Use the logo your business already uses.',
+          'An officer reviews it. Until it is approved, it does not show. If it is not accepted, you see the reason and can upload another.',
+        ],
+        notes: [
+          'If you replace an approved logo, the old one keeps showing until the new one is approved.',
+          'Remove logo takes it off the sponsors page at once.',
         ],
       },
       {
         id: 'contact',
-        title: 'Contact choice and messages',
+        title: 'Contact choice',
         body: [
-          'You decide what visitors see: phone only, email only, phone and email, or neither.',
-          'Visitors can always send you a message through the site. It arrives in your email, with their address set as the reply. Your own address stays private until you reply.',
+          'You decide what the sponsors page shows: phone only, email only, phone and email, or neither.',
           'You can set a public phone and email just for the listing. Leave them blank to use the ones on file.',
         ],
         notes: [
-          'Visitors only see the roster after they tick a box saying they understand it is a roster of pledged tradesmen, not a marketplace.',
-          'To stop floods, each visitor can send you one message a day.',
+          'The old "Send a message" form and the checkbox visitors ticked before seeing the roster are gone. Contacts you choose to show are shown openly, as sponsor acknowledgments usually are.',
         ],
-        shot: shot(
-          'roster-gate',
-          'The public roster on the Request Help page, with the one checkbox visitors tick before the tradesmen are shown.',
-          'The public roster on /request. Visitors tick one box first.',
-        ),
       },
       {
         id: 'hours',
@@ -369,19 +387,41 @@ export const HELP_SECTIONS: HelpSection[] = [
       },
       {
         id: 'roster',
-        title: 'The tradesmen roster and approving documents',
+        title: 'The Tradesmen page, sponsors, and approving documents',
         body: [
-          'The Tradesmen page shows everyone listed or on the way, with their checklist, documents and paperwork. Filter by Needs action, Insurance to review, Listed, or Not listed.',
-          'The public roster on the Request Help page only shows tradesmen who chose to be listed and signed the Ethical Pledge. Nothing shows until a visitor ticks the box.',
+          'The Tradesmen page shows every tradesman, pledged or on the way, with their sponsor status, checklist, documents and paperwork. Filter by Needs action, Insurance to review, Logo to review, Sponsors, or Not sponsors.',
+          'The sponsors page shows a tradesman only with all three: their box ticked on My listing, a signed Ethical Pledge, and an active sponsorship or grace period. Each person\'s page says which of the three they have.',
         ],
         steps: [
           'To invite a tradesman, press Invite and enter their email, name and cell phone. Then send, text, or copy the link. Invitations last 7 days.',
           'To send paperwork, open All paperwork and use Send for signature. The default is the listing packet. Sending signs for the Guild in your name.',
           "Use Resend for a fresh link, or Void to cancel one. Download the signed PDF from the person's Paperwork card.",
           'To review documents, open All documents. Read each file, add a note if needed, and press Mark verified or Reject. A rejection needs a note. The tradesman sees your note.',
+          'To review a logo, open the person and look at Business logo. Press Approve logo, or Not accepted with a reason. Approve the logo the business already uses; decline one made for the page with praise, prices, or offers.',
         ],
         notes: [
           'Only the Admin can approve or reject proof of insurance. Other officers can open it and leave a note.',
+        ],
+      },
+      {
+        id: 'sponsor-donations',
+        title: 'Recording a sponsor donation',
+        body: [
+          'For now, sponsor donations come by check or cash through St. Mary of Victories. An officer records each one, which keeps the tradesman on the sponsors page.',
+          'A monthly donation of $25 or more adds one month. A yearly donation of $200 or more adds one year. The time is added from today, or from the current end date if that is later. A smaller gift is recorded but adds no time.',
+        ],
+        steps: [
+          'Open Tradesmen, pick the person, and press Record a sponsor donation. Or open Giving, press Record a sponsor donation, and pick the tradesman.',
+          'Enter the amount, the date received, check or cash, monthly or yearly, who received it, and a note such as the check number.',
+          'Press Record the donation. The new end date shows at once.',
+          'Press Copy thank-you note. Check the note, then send it yourself. The portal never sends it. It is a thank-you, not a tax receipt.',
+          'On the Giving tab, press Mark thanked once it is sent.',
+        ],
+        notes: [
+          'To change dates by hand, use Extend (pick the last day) or End. Both need a note. End also clears the grace period.',
+          'Every donation and change is kept in the Sponsor record on the person\'s page, with who did it and when.',
+          'Insiders: someone other than the officer or director who gives should record their donation (to confirm with the Board).',
+          'The Brothers and Auxiliary Sisters level ($25 a month or $250 a year) is separate from sponsorship and stays as it is.',
         ],
       },
       {
@@ -389,12 +429,13 @@ export const HELP_SECTIONS: HelpSection[] = [
         title: 'Giving and receipts',
         body: [
           'Giving has two tabs: Donations and receipts, and Sponsors. Online card giving is off for now, so the Donate page points people to how to give by check, in person, or through St. Mary of Victories.',
+          'Tradesman sponsor donations have their own form, Record a sponsor donation. See Recording a sponsor donation above.',
         ],
         steps: [
           'To enter a check or cash gift, press Record a gift. Fill in the donor, amount, date, how it came, the fund, and the giving level. Press Record the gift.',
           'Thank the donor yourself. Then press Mark thanked.',
           'Press Download CSV for the treasurer to import into QuickBooks.',
-          'Under Sponsors, add a sponsor, upload a logo, and tick Show on the site.',
+          'Under Sponsors, add a program or event sponsor or partner, upload a logo, and tick Show on the site. These show in the sponsor strip on the home and Donate pages, apart from the tradesman sponsors page (to confirm whether they become one list).',
         ],
         notes: [
           'Gifts at a level that comes with the book need a fair-market-value review before a receipt goes out. Until then they show "Receipt pending review". Ask the Treasurer.',
@@ -524,8 +565,7 @@ export const HELP_SECTIONS: HelpSection[] = [
         id: 'badge',
         title: 'The Insured badge',
         body: [
-          'The public Insured badge is turned off until the attorney rules on it. While it is off, the roster shows nothing about insurance. Uploads and reviews still work.',
-          'Turning it on is a one-line change in the site settings (SHOW_INSURED_BADGE in src/config/site.ts) and a new deploy.',
+          'The public Insured badge was retired with the sponsors page. No public page shows anything about insurance. Uploads and reviews still work, for the Guild\'s own records.',
         ],
       },
       {
@@ -533,7 +573,8 @@ export const HELP_SECTIONS: HelpSection[] = [
         title: 'Deploy notes',
         notes: [
           'Public pages are built ahead of time. Publishing a post, changing a published event, a sponsor, a public listing, or a signed pledge starts a rebuild. Rebuilds run at most once every 3 minutes, and an hourly job catches any that are waiting.',
-          'Online giving is controlled by DONATIONS_LIVE in the Netlify settings. It needs a new build to take effect.',
+          'The tradesman sponsors page (/sponsors) is not built ahead: it reads the database on each visit, so a new or lapsed sponsorship shows within a few minutes.',
+          'Online giving is controlled by DONATIONS_LIVE in the Netlify settings. It needs a new build to take effect. Online sponsor donations follow the same switch; SPONSOR-STRIPE.md in the code lists what to set up first.',
           "Signed PDFs and uploads are kept in the site's file store.",
           'Test on a branch and a local preview first. Deploy only when you mean to.',
         ],
@@ -593,7 +634,7 @@ export const WHO_DOES_WHAT: { role: string; match: RegExp | 'admin'; does: strin
   {
     role: 'Tradesmen Outreach',
     match: /outreach/i,
-    does: 'Reaching tradesmen and helping them join and get listed (to confirm).',
+    does: 'Reaching tradesmen and helping them take the Ethical Pledge and join (to confirm).',
   },
   {
     role: 'Education and Fraternity',
@@ -705,8 +746,10 @@ export const QUESTIONS_FOR_GREG: { q: string; who?: boolean }[] = [
   },
   { q: 'Who invites new tradesmen and sends them the listing packet?', who: true },
   {
-    q: 'To be listed publicly, the portal only requires a signed Ethical Pledge. Should Baptism and Confirmation certificates and proof of insurance also be required before a listing goes public?',
+    q: 'The sponsors page shows a tradesman with a signed Ethical Pledge and a current sponsor donation. Should Baptism and Confirmation certificates also be required before a sponsor is shown?',
   },
+  { q: 'Who records sponsor donations, and who records an officer\'s or director\'s own donation?', who: true },
+  { q: 'Who reviews and approves sponsor logos?', who: true },
   {
     q: 'Who thanks donors and marks gifts as thanked? Who sets the fair market value of the book so receipts can go out?',
     who: true,

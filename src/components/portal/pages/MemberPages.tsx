@@ -10,7 +10,7 @@ export type Go = (tab: string, query?: string) => void;
 
 /** Four required items count (paperwork, Baptism, Confirmation, insurance), plus a license once uploaded. */
 function progressWord(m: MySummary): { tone: 'done' | 'waiting' | 'neutral'; word: string } {
-  if (m.tone === 'done') return { tone: 'done', word: m.listed ? 'Listed' : 'Ready to list' };
+  if (m.tone === 'done') return { tone: 'done', word: 'All done' };
   if (m.done >= 3) return { tone: 'waiting', word: 'Almost ready' };
   return { tone: 'neutral', word: 'Getting started' };
 }
@@ -81,7 +81,7 @@ export function TradesmanHome({
             </button>
           </>
         ) : (
-          <p className="text-ash font-sans">No directory entry is linked to your login.</p>
+          <p className="text-ash font-sans">No entry is linked to your login.</p>
         )}
       </Card>
       <Card title="Coming up" className="lg:col-span-2">
@@ -97,7 +97,7 @@ export function TradesmanHome({
 function NotLinked() {
   return (
     <p className="font-sans leading-relaxed">
-      Your login is not linked to a directory entry yet. Ask a Guild officer to link it, or write to{' '}
+      Your login is not linked to an entry yet. Ask a Guild officer to link it, or write to{' '}
       <a href="mailto:hello@sjwg.org" className="underline">
         hello@sjwg.org
       </a>
@@ -107,7 +107,7 @@ function NotLinked() {
 }
 
 /**
- * The tradesman's checklist, directory entry, and documents on one page. The
+ * The tradesman's checklist, listing, and documents on one page. The
  * paperwork list lives inside My documents, so it is not repeated here.
  */
 export function MyListing({
@@ -128,9 +128,8 @@ export function MyListing({
       <Card>
         {session.role === 'admin' ? (
           <p className="font-sans leading-relaxed">
-            Your login is not linked to a directory entry, so there is no listing to show. If you
-            work a trade and want to be listed, ask another officer to link your login to your
-            entry.
+            Your login is not linked to an entry, so there is no listing to show. If you work a
+            trade, ask another officer to link your login to your entry.
           </p>
         ) : (
           <NotLinked />

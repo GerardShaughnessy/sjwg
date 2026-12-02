@@ -24,7 +24,7 @@ export interface InvitePrefill {
 
 /**
  * Officers invite members; no public sign-up exists. The man sets up his own
- * account and directory entry from the link. Lives at the top of the Members tab.
+ * account and entry from the link. Lives at the top of the Members tab.
  * `prefill` comes from a listed entry that has no login yet.
  */
 export default function InvitationsPanel({
@@ -129,7 +129,7 @@ export default function InvitationsPanel({
         <p className="text-ash text-[0.95rem]">
           {officerOnly
             ? 'For someone new to the site. They get a link by email, and you can text it to them too. The link lets them set a password and opens the officer portal.'
-            : 'They get a link by email, and you can text it to them too. The link lets them set a password, pick their trade, and start their own directory entry. It stays private until they choose to list it.'}
+            : 'They get a link by email, and you can text it to them too. The link lets them set a password, pick their trade, and start their own entry. It stays private. Names appear on the sponsors page only for sponsors.'}
         </p>
         {prefill && (
           <p className="border-brass bg-paper flex flex-wrap items-baseline justify-between gap-3 border-l-4 px-4 py-3 text-[0.95rem]">

@@ -378,7 +378,7 @@ export function RemindEveryone() {
       <div className="flex flex-col gap-3 font-sans">
         <p className="text-ash text-[0.95rem]">
           One email per document to every officer and director who has not signed their agreement,
-          and every listed tradesman without a signed listing packet on the current Ethical Pledge.
+          and every tradesman with a public entry and no signed listing packet on the current Ethical Pledge.
           You see the list before anything is sent.
         </p>
         {(stage === 'idle' || stage === 'loading' || stage === 'done') && (

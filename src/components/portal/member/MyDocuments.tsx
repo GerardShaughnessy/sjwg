@@ -4,13 +4,11 @@ import { docs, signing, type MemberDoc } from '@/lib/api-docs';
 import { useResource } from '@/lib/hooks';
 import { shrinkPhoto, uploadSizeProblem } from '@/lib/upload-prep';
 import { formatShortDate } from '@/lib/events';
-import { SHOW_INSURED_BADGE } from '@/config/site';
 import {
   guildToday,
   INSURANCE_LABEL,
   INSURANCE_STATUS_LABEL,
   insuranceStatus,
-  isInsured,
 } from '@/lib/insurance';
 import {
   btnMuted,
@@ -130,7 +128,7 @@ export default function MyDocuments({ session }: { session: Session }) {
       <div className="flex max-w-[60ch] flex-col gap-3 font-sans">
         <h2 className="text-h2 font-serif">My documents</h2>
         <p className="leading-relaxed">
-          Your login is not linked to a directory entry yet, so there is nowhere to keep your
+          Your login is not linked to an entry yet, so there is nowhere to keep your
           documents. Ask a Guild officer to link your account, or write to{' '}
           <a href="mailto:hello@sjwg.org" className="underline">
             hello@sjwg.org
@@ -241,8 +239,8 @@ export default function MyDocuments({ session }: { session: Session }) {
       <form onSubmit={upload} className="flex max-w-[48ch] flex-col gap-5" noValidate>
         <h2 className="text-h2 font-serif">My documents</h2>
         <p className="text-ash text-[0.95rem] leading-relaxed">
-          To be listed in the directory, the Guild needs proof of your Baptism and Confirmation, and
-          any license your trade requires. Only Guild officers can see these files. Use a PDF or a
+          The Guild asks pledged tradesmen for proof of Baptism and Confirmation, and any license
+          their trade requires. Only Guild officers can see these files. Use a PDF or a
           photo, up to 4 MB.
         </p>
         <Labeled label="What is it?" error={fields.kind}>
@@ -326,8 +324,8 @@ export default function MyDocuments({ session }: { session: Session }) {
 /**
  * Proof of general liability insurance, in its own slot: the current status,
  * and an upload that asks for the policy expiration date. A site Admin
- * reviews it; once approved and unexpired, the listing shows Insured (only while
- * SHOW_INSURED_BADGE is on).
+ * reviews it. It is kept on file for the Guild and never shown publicly (the
+ * Insured badge was retired with the sponsors page).
  */
 function InsuranceSlot({ documents }: { documents: MemberDoc[] | null }) {
   const [expiresOn, setExpiresOn] = useState('');
@@ -341,9 +339,7 @@ function InsuranceSlot({ documents }: { documents: MemberDoc[] | null }) {
   const today = guildToday();
   const mine = (documents ?? []).filter((d) => d.kind === 'insurance');
   // Show the newest upload, so a pending or not-approved renewal and its note are visible.
-  // The badge still counts an older approved copy until it expires.
   const current = mine[0] ?? null;
-  const insured = isInsured(mine, today);
 
   async function upload(e: React.FormEvent) {
     e.preventDefault();
@@ -380,9 +376,7 @@ function InsuranceSlot({ documents }: { documents: MemberDoc[] | null }) {
       </h2>
       <p className="text-ash text-[0.95rem] leading-relaxed">
         Upload your current certificate or declarations page. A Guild Admin reviews it.
-        {SHOW_INSURED_BADGE
-          ? ' While it is approved and not expired, your directory listing shows an Insured badge.'
-          : ' It is kept on file for the Guild and is not shown on your public listing.'}{' '}
+        {' It is kept on file for the Guild and is not shown publicly.'}{' '}
         Only Guild officers can open the file.
       </p>
       {documents === null ? null : current ? (
@@ -390,9 +384,6 @@ function InsuranceSlot({ documents }: { documents: MemberDoc[] | null }) {
           <div className="flex flex-wrap items-center gap-3">
             <span className="font-semibold">Status</span>
             <InsuranceTag doc={current} />
-            {SHOW_INSURED_BADGE && insured && (
-              <span className="text-[0.9rem]">Your listing shows Insured.</span>
-            )}
           </div>
           <div className="text-ash flex flex-wrap gap-x-4 text-[0.9rem]">
             <span>{current.filename}</span>

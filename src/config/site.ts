@@ -6,14 +6,6 @@ export const SITE_NAME = 'St. Joseph the Worker Guild';
 export const SITE_SHORT = 'SJWG';
 export const SITE_DESCRIPTION =
   'A community of Catholic tradesmen and tradeswomen at St. Mary of Victories in St. Louis, offering formation, charitable help for tradesmen and those in need, and mentoring for the trades.';
-/**
- * The public "Insured" badge on roster cards and the My listing preview. Off
- * until the attorney rules on it. While off, the public roster response leaves
- * out insurance status entirely. Uploads, Admin review, and portal statuses
- * work either way. Set to true to bring the badge back.
- */
-export const SHOW_INSURED_BADGE = false;
-
 export const PARISH_NAME = 'Saint Mary of Victories Catholic Church';
 export const PARISH_CITY = 'St. Louis, Missouri';
 /** Confirmed 2026-09-22 against the parish listing. */
