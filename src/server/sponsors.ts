@@ -106,6 +106,8 @@ export async function recordSponsorDonation(o: {
     invoiceId?: string | null;
     subscriptionId?: string | null;
   };
+  /** Officer-recorded gifts went to the parish: thank by hand. Card gifts wait for the treasurer. */
+  ackStatus?: 'manual' | 'pending_review';
   now?: Date;
 }): Promise<SponsorDonationResult> {
   const m = await loadMember(o.memberId);
@@ -133,8 +135,8 @@ export async function recordSponsorDonation(o: {
         interval: o.period,
         receivedAt: o.receivedAt,
         // Officer-recorded gifts went to the parish: the Guild sends a thank-you
-        // by hand (Draft A), never a receipt.
-        ackStatus: 'manual',
+        // by hand (Draft A), never a receipt. Nothing here sends email.
+        ackStatus: o.ackStatus ?? 'manual',
         enteredBy: o.by.userId,
         note: o.note?.trim() || null,
         memberId: m.id,

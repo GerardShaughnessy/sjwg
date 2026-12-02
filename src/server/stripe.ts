@@ -15,6 +15,8 @@ import {
 import { GIVING_LEVELS, SITE_NAME } from '@/config/site';
 import { isUniqueViolation } from './refs';
 import { recipientsFor } from '@/config/contact-routing';
+import { memberForSubscription, noteSponsorCancellation, recordSponsorDonation } from './sponsors';
+import type { SponsorPeriod } from '@/lib/sponsor';
 
 let client: Stripe | null = null;
 export function stripe(): Stripe {
@@ -69,6 +71,73 @@ export async function createCheckout(input: CheckoutInput): Promise<string> {
     metadata,
     success_url: `${base}/donate/thank-you?session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${base}/donate?cancelled=1#give`,
+    integration_identifier: INTEGRATION_ID,
+  } as Stripe.Checkout.SessionCreateParams);
+  if (!session.url)
+    throw new HttpError(502, 'Stripe did not return a checkout page. Try again in a minute.');
+  return session.url;
+}
+
+/* ------------------------------------------------------ sponsor donations */
+/*
+ * Built but hidden: nothing here runs while DONATIONS_LIVE is not "true" (the
+ * route answers 404 and My listing shows no buttons). See SPONSOR-STRIPE.md
+ * for what to set up in Stripe and Netlify before turning it on. Wording in
+ * Stripe and on the site: "Sponsor donation, monthly" and "Sponsor donation,
+ * yearly". Never "subscription", "payment" or "fee" in anything a person reads.
+ */
+
+export const SPONSOR_PRICE_ENV: Record<SponsorPeriod, string> = {
+  month: 'STRIPE_PRICE_SPONSOR_MONTHLY',
+  year: 'STRIPE_PRICE_SPONSOR_YEARLY',
+};
+
+export interface SponsorCheckoutInput {
+  memberId: string;
+  period: SponsorPeriod;
+  email?: string | null;
+}
+
+/** Metadata that marks a Stripe object as a sponsor donation for one tradesman. */
+export function sponsorMetadata(memberId: string, period: SponsorPeriod) {
+  return { kind: 'sponsor', memberId, period, source: 'sjwg-portal' };
+}
+
+/** Reads sponsor metadata back; null when the object is not a sponsor donation. */
+export function sponsorMetaOf(
+  m: Stripe.Metadata | null | undefined,
+): { memberId: string; period: SponsorPeriod } | null {
+  if (!m || m.kind !== 'sponsor' || !m.memberId) return null;
+  if (m.period !== 'month' && m.period !== 'year') return null;
+  return { memberId: m.memberId, period: m.period };
+}
+
+/**
+ * Hosted Checkout for a sponsor donation, started by a signed-in tradesman
+ * from My listing. The Price decides the mode: a recurring Price makes a
+ * monthly (or yearly) donation that renews; a one-time Price makes a single
+ * donation. The webhook records it and extends sponsor_until.
+ */
+export async function createSponsorCheckout(input: SponsorCheckoutInput): Promise<string> {
+  const priceId = env(SPONSOR_PRICE_ENV[input.period]);
+  if (!priceId)
+    throw new HttpError(503, 'Online sponsor donations are not set up yet. Ask an officer.');
+  const price = await stripe().prices.retrieve(priceId);
+  const recurring = Boolean(price.recurring);
+  const metadata = sponsorMetadata(input.memberId, input.period);
+  const base = siteUrl();
+  const session = await stripe().checkout.sessions.create({
+    mode: recurring ? 'subscription' : 'payment',
+    line_items: [{ price: priceId, quantity: 1 }],
+    client_reference_id: input.memberId,
+    metadata,
+    ...(recurring
+      ? { subscription_data: { metadata } }
+      : { submit_type: 'donate', customer_creation: 'always', payment_intent_data: { metadata } }),
+    customer_email: input.email || undefined,
+    billing_address_collection: 'auto',
+    success_url: `${base}/portal?tab=listing&sponsor=thanks`,
+    cancel_url: `${base}/portal?tab=listing`,
     integration_identifier: INTEGRATION_ID,
   } as Stripe.Checkout.SessionCreateParams);
   if (!session.url)
@@ -144,6 +213,9 @@ export async function handleStripeEvent(
         await onPaymentFailed(event);
         handled = true;
         break;
+      case 'customer.subscription.deleted':
+        handled = await onSubscriptionDeleted(event.data.object as Stripe.Subscription);
+        break;
       default:
         handled = false;
     }
@@ -164,6 +236,8 @@ const idOf = (v: string | { id: string } | null | undefined) =>
   typeof v === 'string' ? v : (v?.id ?? null);
 
 async function onCheckoutCompleted(session: Stripe.Checkout.Session): Promise<boolean> {
+  const sponsor = sponsorMetaOf(session.metadata);
+  if (sponsor) return onSponsorCheckout(session, sponsor);
   const email = session.customer_details?.email ?? session.customer_email ?? null;
   const name = session.customer_details?.name ?? email ?? 'Online donor';
   const donor = await upsertDonor({ name, email, stripeCustomerId: idOf(session.customer) });
@@ -209,6 +283,8 @@ async function onInvoicePaid(invoice: Stripe.Invoice): Promise<boolean> {
   const subscriptionId = idOf(sub) ?? idOf(parent?.subscription_details?.subscription);
   const metadata =
     parent?.subscription_details?.metadata ?? invoice.lines?.data?.[0]?.metadata ?? {};
+  const sponsor = sponsorMetaOf(metadata);
+  if (sponsor) return onSponsorInvoice(invoice, sponsor, subscriptionId);
   const meta = metaOf({ metadata });
   const email = invoice.customer_email ?? null;
   const name = invoice.customer_name ?? email ?? 'Online donor';
@@ -232,6 +308,91 @@ async function onInvoicePaid(invoice: Stripe.Invoice): Promise<boolean> {
       subscriptionId,
     },
   });
+}
+
+const isoDay = (unixSeconds: number | null | undefined) =>
+  new Date((unixSeconds ?? Date.now() / 1000) * 1000).toISOString().slice(0, 10);
+
+/**
+ * A one-time sponsor donation (a yearly gift through a one-time Price). A
+ * recurring one is recorded from invoice.paid instead, so it is never counted
+ * twice. Inert while online giving is off.
+ */
+async function onSponsorCheckout(
+  session: Stripe.Checkout.Session,
+  sponsor: { memberId: string; period: SponsorPeriod },
+): Promise<boolean> {
+  if (!donationsLive()) return false;
+  if (session.mode === 'subscription') return true;
+  if (session.payment_status !== 'paid') return true; // async method still pending
+  await recordSponsorDonation({
+    memberId: sponsor.memberId,
+    amountCents: session.amount_total ?? 0,
+    receivedAt: isoDay(session.created),
+    method: 'card',
+    period: sponsor.period,
+    receivedBy: 'Stripe',
+    by: { userId: null, name: 'Stripe' },
+    donor: {
+      name: session.customer_details?.name ?? null,
+      email: session.customer_details?.email ?? session.customer_email ?? null,
+      stripeCustomerId: idOf(session.customer),
+    },
+    stripe: {
+      checkoutSessionId: session.id,
+      paymentIntentId: idOf(session.payment_intent),
+    },
+    ackStatus: 'pending_review',
+  });
+  return true;
+}
+
+/**
+ * Every paid invoice of a sponsor's recurring donation, the first and each
+ * renewal: records the donation and extends sponsor_until by its period.
+ * Unique on the invoice id, so a retried delivery changes nothing.
+ */
+async function onSponsorInvoice(
+  invoice: Stripe.Invoice,
+  sponsor: { memberId: string; period: SponsorPeriod },
+  subscriptionId: string | null,
+): Promise<boolean> {
+  if (!donationsLive()) return false;
+  const amount = invoice.amount_paid ?? 0;
+  if (amount <= 0) return true;
+  await recordSponsorDonation({
+    memberId: sponsor.memberId,
+    amountCents: amount,
+    receivedAt: isoDay(invoice.status_transitions?.paid_at ?? invoice.created),
+    method: 'card',
+    period: sponsor.period,
+    receivedBy: 'Stripe',
+    by: { userId: null, name: 'Stripe' },
+    donor: {
+      name: invoice.customer_name ?? null,
+      email: invoice.customer_email ?? null,
+      stripeCustomerId: idOf(invoice.customer),
+    },
+    stripe: { invoiceId: invoice.id ?? null, subscriptionId },
+    ackStatus: 'pending_review',
+  });
+  return true;
+}
+
+/**
+ * A sponsor's recurring donation ended in Stripe. Nothing is cut short: the
+ * last paid period already set sponsor_until, and with no new invoice the
+ * sponsorship lapses after that day. The change is noted for the officers.
+ */
+async function onSubscriptionDeleted(sub: Stripe.Subscription): Promise<boolean> {
+  if (!donationsLive()) return false;
+  const sponsor = sponsorMetaOf(sub.metadata);
+  const memberId = sponsor?.memberId ?? (await memberForSubscription(sub.id));
+  if (!memberId) return false;
+  const end = (sub as unknown as { current_period_end?: number }).current_period_end
+    ?? (sub as unknown as { items?: { data?: { current_period_end?: number }[] } }).items?.data?.[0]?.current_period_end;
+  await noteSponsorCancellation(memberId, end ? isoDay(end) : null, sub.id);
+  return true;
 }
 
 async function onPaymentFailed(event: Stripe.Event) {
