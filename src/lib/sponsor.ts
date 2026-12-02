@@ -6,9 +6,10 @@
  *   those listed before the change, sponsor_grace_until) is today or later,
  *   in Guild time (America/Chicago).
  * - A recorded sponsor donation of at least $25 for a month, or $200 for a
- *   year, extends sponsor_until by that period, counted from today or from
- *   the current sponsor_until, whichever is later. Below the minimum the
- *   donation is recorded and nothing is extended.
+ *   year, extends sponsor_until by that period, counted from the latest of
+ *   today, the current sponsor_until and sponsor_grace_until (so a donation
+ *   made during the grace period counts after the grace ends). Below the
+ *   minimum the donation is recorded and nothing is extended.
  *
  * Wording: always "donation" or "monthly donation". Never "payment", "fee",
  * "price" or "subscription" in anything a person reads.
@@ -23,7 +24,7 @@ export const SPONSOR_GRACE_UNTIL = '2027-01-31';
 
 /** The only invitation the site makes (review, Section 3). No other pitch. */
 export const SPONSOR_INVITE_LINE =
-  "Pledged tradesmen may become sponsors of the Guild with a donation of $25 a month or $200 a year. Sponsors are thanked by name on the Guild's sponsors page.";
+  "Pledged tradesmen may become sponsors of the Guild with a donation of $25 a month or $200 a year. The Guild thanks its sponsors by name on its sponsors page.";
 
 export const PERIOD_LABELS: Record<SponsorPeriod, string> = {
   month: 'Monthly',
@@ -70,12 +71,14 @@ export function laterDate(a: string | null | undefined, b: string | null | undef
  */
 export function extendedSponsorUntil(o: {
   current: string | null | undefined;
+  /** sponsor_grace_until: a donation during the grace period starts when it ends. */
+  grace?: string | null;
   today: string;
   amountCents: number;
   period: SponsorPeriod;
 }): string | null {
   if (!meetsSponsorMinimum(o.amountCents, o.period)) return null;
-  const base = laterDate(o.today, o.current) ?? o.today;
+  const base = laterDate(laterDate(o.today, o.current), o.grace) ?? o.today;
   return addPeriod(base, o.period);
 }
 

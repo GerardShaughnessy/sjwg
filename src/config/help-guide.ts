@@ -8,6 +8,8 @@
  * Copy style: plain, warm, short sentences, no em dashes, gender-neutral.
  */
 
+import { SPONSOR_INVITE_LINE } from '../lib/sponsor';
+
 /** Who a section is written for. */
 export type HelpAudience = 'everyone' | 'tradesman' | 'officer' | 'board' | 'admin';
 
@@ -206,7 +208,7 @@ export const HELP_SECTIONS: HelpSection[] = [
         title: 'Sponsors and the sponsors page',
         body: [
           "The Guild's sponsors page (sjwg.org/sponsors) thanks its sponsors by name. It is an acknowledgment, not a directory or an advertisement.",
-          "Pledged tradesmen may become sponsors of the Guild with a donation of $25 a month or $200 a year. Sponsors are thanked by name on the Guild's sponsors page.",
+          SPONSOR_INVITE_LINE,
           'Your listing shows there only when all three are true: you ticked "Show my name on the sponsors page.", you have signed the Ethical Pledge, and you are a sponsor (or in the grace period).',
           'Your sponsor status is on My listing: "Sponsor through" a date, "Grace period through Jan 31, 2027", or "Not a sponsor".',
         ],

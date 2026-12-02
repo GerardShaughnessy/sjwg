@@ -147,7 +147,14 @@ export async function upcomingEvents(now: Date, limit = 3): Promise<UpcomingEven
 /** One tradesman's own checklist and to-dos. Only ever called with the caller's own member id. */
 export async function mySummary(memberId: string, now: Date): Promise<MySummary | null> {
   const [m] = await db()
-    .select({ id: members.id, name: members.name, trade: members.trade, public: members.public })
+    .select({
+      id: members.id,
+      name: members.name,
+      trade: members.trade,
+      public: members.public,
+      sponsorUntil: members.sponsorUntil,
+      sponsorGraceUntil: members.sponsorGraceUntil,
+    })
     .from(members)
     .where(eq(members.id, memberId))
     .limit(1);
@@ -163,7 +170,13 @@ export async function mySummary(memberId: string, now: Date): Promise<MySummary 
     done: doneCount(status.checklist),
     total: progressTotal(status.checklist),
     tone: status.tone,
-    todos: memberTodos({ docs, signs, listed: m.public, now }),
+    todos: memberTodos({
+      docs,
+      signs,
+      listed: m.public,
+      sponsor: sponsorState(m, guildToday(now)),
+      now,
+    }),
   };
 }
 

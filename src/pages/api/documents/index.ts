@@ -60,7 +60,7 @@ export const POST: APIRoute = route(async (ctx) => {
   if (!ownerId)
     throw new HttpError(
       403,
-      'Your login is not linked to a directory entry yet. Ask a Guild officer to link it.',
+      'Your login is not linked to a listing yet. Ask a Guild officer to link it.',
     );
 
   const file = form.get('file');

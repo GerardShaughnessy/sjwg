@@ -20,7 +20,7 @@ export const GET: APIRoute = route(async (ctx) => {
   if (!memberId)
     throw new HttpError(
       409,
-      'Your account is not linked to a directory entry yet. Ask an officer.',
+      'Your account is not linked to a listing yet. Ask an officer.',
     );
   if (!canManageHours(session, memberId)) throw new HttpError(403, 'Those hours are not yours.');
   return json({ hours: await listHours(memberId, yearParam(ctx.url)) });
@@ -33,7 +33,7 @@ export const POST: APIRoute = route(async (ctx) => {
   if (!memberId)
     throw new HttpError(
       409,
-      'Your account is not linked to a directory entry yet. Ask an officer.',
+      'Your account is not linked to a listing yet. Ask an officer.',
     );
   if (!canManageHours(session, memberId)) throw new HttpError(403, 'Those hours are not yours.');
   await memberExists(memberId);

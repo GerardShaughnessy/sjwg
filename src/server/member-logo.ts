@@ -11,6 +11,8 @@ export interface LogoView {
   /** True when an approved logo shows while a newer upload waits for review. */
   replacing: boolean;
   note: string;
+  /** The latest upload's storage key. An officer's review sends it back, so a newer upload is never approved unseen. */
+  key: string | null;
 }
 
 /** A tradesman's logo state, for My listing and the officer's Tradesmen page. */
@@ -25,5 +27,6 @@ export function logoView(
     approvedUrl: memberLogoUrl(m.logoApprovedKey),
     replacing: Boolean(m.logoApprovedKey && m.logoKey && m.logoApprovedKey !== m.logoKey),
     note: m.logoNote,
+    key: m.logoKey,
   };
 }

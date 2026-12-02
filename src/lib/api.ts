@@ -17,6 +17,8 @@ export class ApiError extends Error {
     public status: number,
     message: string,
     public fields: Record<string, string> = {},
+    /** The whole error body, for routes that send back the current state (a 409). */
+    public data: Record<string, unknown> = {},
   ) {
     super(message);
   }
@@ -47,6 +49,7 @@ export async function call<T>(path: string, init: RequestInit = {}): Promise<T> 
       res.status,
       body.error ?? `Something went wrong (${res.status}).`,
       body.fields ?? {},
+      body,
     );
   }
   return body as T;
@@ -672,7 +675,11 @@ export const memberLogo = {
   },
   remove: (memberId: string) =>
     mutate<{ logo: LogoView }>(`/api/members/${memberId}/logo`, { method: 'DELETE' }),
-  review: (memberId: string, r: { action: 'approve' } | { action: 'reject'; note: string }) =>
+  /** logoKey: the upload the officer reviewed. A newer one answers 409 with the current logo. */
+  review: (
+    memberId: string,
+    r: { action: 'approve'; logoKey: string } | { action: 'reject'; note: string; logoKey: string },
+  ) =>
     mutate<{ logo: LogoView }>(`/api/members/${memberId}/logo`, json('PUT', r)),
 };
 

@@ -17,6 +17,7 @@ import { isUniqueViolation } from './refs';
 import { recipientsFor } from '@/config/contact-routing';
 import { memberForSubscription, noteSponsorCancellation, recordSponsorDonation } from './sponsors';
 import type { SponsorPeriod } from '@/lib/sponsor';
+import { guildToday } from '@/lib/insurance';
 
 let client: Stripe | null = null;
 export function stripe(): Stripe {
@@ -310,8 +311,9 @@ async function onInvoicePaid(invoice: Stripe.Invoice): Promise<boolean> {
   });
 }
 
+/** A Stripe timestamp as a Guild-time (America/Chicago) day, like guildToday. */
 const isoDay = (unixSeconds: number | null | undefined) =>
-  new Date((unixSeconds ?? Date.now() / 1000) * 1000).toISOString().slice(0, 10);
+  guildToday(new Date((unixSeconds ?? Date.now() / 1000) * 1000));
 
 /**
  * A one-time sponsor donation (a yearly gift through a one-time Price). A
@@ -342,6 +344,7 @@ async function onSponsorCheckout(
       checkoutSessionId: session.id,
       paymentIntentId: idOf(session.payment_intent),
     },
+    recurring: false,
     ackStatus: 'pending_review',
   });
   return true;
@@ -374,6 +377,8 @@ async function onSponsorInvoice(
       stripeCustomerId: idOf(invoice.customer),
     },
     stripe: { invoiceId: invoice.id ?? null, subscriptionId },
+    // Every invoice belongs to a recurring gift, monthly or yearly.
+    recurring: true,
     ackStatus: 'pending_review',
   });
   return true;

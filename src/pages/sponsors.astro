@@ -24,17 +24,25 @@ import type { SponsorListing } from '@/server/db/queries/roster';
 export const prerender = false;
 
 let sponsors: SponsorListing[] = [];
+let failed = false;
 try {
   const { listSponsors } = await import('@/server/db/queries/roster');
   sponsors = await listSponsors();
 } catch (err) {
+  failed = true;
   console.warn('[sponsors] list unavailable', (err as Error).message);
 }
 // Every card keeps the same shape: when anyone has a logo, each card holds a
 // logo space of the same size, filled or not.
 const anyLogo = sponsors.some((s) => s.logo);
-Astro.response.headers.set('cache-control', 'public, max-age=60');
-Astro.response.headers.set('netlify-cdn-cache-control', 'public, s-maxage=300');
+if (failed) {
+  // A database hiccup must not leave an empty sponsors page in the CDN for five minutes.
+  Astro.response.headers.set('cache-control', 'no-store');
+  Astro.response.headers.set('netlify-cdn-cache-control', 'no-store');
+} else {
+  Astro.response.headers.set('cache-control', 'public, max-age=60');
+  Astro.response.headers.set('netlify-cdn-cache-control', 'public, s-maxage=300');
+}
 ---
 
 <BaseLayout

@@ -8,6 +8,7 @@ import InquiryForm from '@/components/forms/InquiryForm';
 import { GATHERINGS, MEETING_PLACE, formatClock } from '@/config/site';
 import TradesmanPaths from '@/components/home/TradesmanPaths.astro';
 import { INVOLVEMENT_TOPIC_BY_KEY, INVOLVEMENT_TOPIC_LABELS } from '@/config/contact-routing';
+import { SPONSOR_INVITE_LINE } from '@/lib/sponsor';
 
 const gatherings = [GATHERINGS.meeting, GATHERINGS.holyHour].map((g) => ({
   title: g.title,
@@ -101,10 +102,7 @@ const gatherings = [GATHERINGS.meeting, GATHERINGS.holyHour].map((g) => ({
             them. We hope each will consider taking on charity work for those in need, free or
             discounted, when the Guild asks, but it is never required.
           </p>
-          <p>
-            Pledged tradesmen may become sponsors of the Guild with a donation of $25 a month or
-            $200 a year. Sponsors are thanked by name on the Guild's sponsors page.
-          </p>
+          <p>{SPONSOR_INVITE_LINE}</p>
         </div>
 
         <div class="mt-10 flex max-w-[52ch] flex-col gap-4 leading-relaxed">

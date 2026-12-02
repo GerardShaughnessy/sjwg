@@ -93,7 +93,10 @@ describe('once online giving is on', () => {
         amountCents: 2500,
         method: 'card',
         stripe: { invoiceId: 'in_1', subscriptionId: 'sub_1' },
+        recurring: true,
         ackStatus: 'pending_review',
+        // Paid at midnight UTC on Dec 1: still Nov 30 in Guild (Central) time.
+        receivedAt: '2026-11-30',
       }),
     );
     expect(spy.sent).not.toHaveBeenCalled();
@@ -123,7 +126,22 @@ describe('once online giving is on', () => {
       }),
     );
     expect(spy.record).toHaveBeenCalledWith(
-      expect.objectContaining({ memberId: 'm1', period: 'year', amountCents: 20000 }),
+      expect.objectContaining({ memberId: 'm1', period: 'year', amountCents: 20000, recurring: false }),
+    );
+  });
+  it('a recurring yearly invoice is recorded as recurring', async () => {
+    await handleStripeEvent(
+      ev('invoice.paid', {
+        ...invoice,
+        id: 'in_y',
+        amount_paid: 20000,
+        parent: {
+          subscription_details: { subscription: 'sub_y', metadata: sponsorMetadata('m1', 'year') },
+        },
+      }),
+    );
+    expect(spy.record).toHaveBeenCalledWith(
+      expect.objectContaining({ period: 'year', recurring: true, amountCents: 20000 }),
     );
   });
   it('a cancelled monthly donation is noted and lapses at the end of the period', async () => {
@@ -134,7 +152,8 @@ describe('once online giving is on', () => {
         items: { data: [{ current_period_end: 1798761600 }] },
       }),
     );
-    expect(spy.cancel).toHaveBeenCalledWith('m1', '2027-01-01', 'sub_1');
+    // Midnight UTC on Jan 1 is Dec 31 in Guild time.
+    expect(spy.cancel).toHaveBeenCalledWith('m1', '2026-12-31', 'sub_1');
     expect(spy.record).not.toHaveBeenCalled();
   });
 });

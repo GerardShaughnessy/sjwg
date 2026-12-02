@@ -108,6 +108,8 @@ export async function recordSponsorDonation(o: {
   };
   /** Officer-recorded gifts went to the parish: thank by hand. Card gifts wait for the treasurer. */
   ackStatus?: 'manual' | 'pending_review';
+  /** Stripe: true for every invoice of a recurring gift, monthly or yearly. Default: monthly. */
+  recurring?: boolean;
   now?: Date;
 }): Promise<SponsorDonationResult> {
   const m = await loadMember(o.memberId);
@@ -120,35 +122,66 @@ export async function recordSponsorDonation(o: {
     stripeCustomerId: o.donor?.stripeCustomerId ?? null,
   });
 
-  let row;
+  const next = extendedSponsorUntil({
+    current: m.sponsorUntil,
+    grace: m.sponsorGraceUntil,
+    today,
+    amountCents: o.amountCents,
+    period: o.period,
+  });
+  // The donation, the new sponsor_until and the log line go in one batch,
+  // which Neon's HTTP driver runs as a single transaction: a failure leaves
+  // nothing recorded, never a gift recorded but not extended.
+  const donationId = crypto.randomUUID();
+  const insertDonation = db()
+    .insert(donations)
+    .values({
+      id: donationId,
+      donorId: donor.id,
+      donorName,
+      donorEmail,
+      amountCents: o.amountCents,
+      method: o.method,
+      fund: 'general',
+      recurring: o.recurring ?? o.period === 'month',
+      interval: o.period,
+      receivedAt: o.receivedAt,
+      // Officer-recorded gifts went to the parish: the Guild sends a thank-you
+      // by hand (Draft A), never a receipt. Nothing here sends email.
+      ackStatus: o.ackStatus ?? 'manual',
+      enteredBy: o.by.userId,
+      note: o.note?.trim() || null,
+      memberId: m.id,
+      isSponsorship: true,
+      period: o.period,
+      receivedBy: o.receivedBy?.trim() || null,
+      stripeCheckoutSessionId: o.stripe?.checkoutSessionId ?? null,
+      stripePaymentIntentId: o.stripe?.paymentIntentId ?? null,
+      stripeInvoiceId: o.stripe?.invoiceId ?? null,
+      stripeSubscriptionId: o.stripe?.subscriptionId ?? null,
+    });
+  const insertChange = db()
+    .insert(sponsorChanges)
+    .values({
+      memberId: m.id,
+      kind: 'donation',
+      donationId,
+      previousUntil: m.sponsorUntil,
+      newUntil: next ?? m.sponsorUntil,
+      note: next ? '' : 'Below the sponsor minimum for its period: recorded, not extended.',
+      byUser: o.by.userId,
+      byName: o.by.name,
+    });
   try {
-    [row] = await db()
-      .insert(donations)
-      .values({
-        donorId: donor.id,
-        donorName,
-        donorEmail,
-        amountCents: o.amountCents,
-        method: o.method,
-        fund: 'general',
-        recurring: o.period === 'month',
-        interval: o.period,
-        receivedAt: o.receivedAt,
-        // Officer-recorded gifts went to the parish: the Guild sends a thank-you
-        // by hand (Draft A), never a receipt. Nothing here sends email.
-        ackStatus: o.ackStatus ?? 'manual',
-        enteredBy: o.by.userId,
-        note: o.note?.trim() || null,
-        memberId: m.id,
-        isSponsorship: true,
-        period: o.period,
-        receivedBy: o.receivedBy?.trim() || null,
-        stripeCheckoutSessionId: o.stripe?.checkoutSessionId ?? null,
-        stripePaymentIntentId: o.stripe?.paymentIntentId ?? null,
-        stripeInvoiceId: o.stripe?.invoiceId ?? null,
-        stripeSubscriptionId: o.stripe?.subscriptionId ?? null,
-      })
-      .returning({ id: donations.id });
+    if (next) {
+      const extend = db()
+        .update(members)
+        .set({ sponsorUntil: next, updatedAt: new Date() })
+        .where(eq(members.id, m.id));
+      await db().batch([insertDonation, extend, insertChange]);
+    } else {
+      await db().batch([insertDonation, insertChange]);
+    }
   } catch (err) {
     if (o.stripe && isUniqueViolation(err))
       return {
@@ -161,34 +194,9 @@ export async function recordSponsorDonation(o: {
       };
     throw err;
   }
-
-  const next = extendedSponsorUntil({
-    current: m.sponsorUntil,
-    today,
-    amountCents: o.amountCents,
-    period: o.period,
-  });
-  if (next) {
-    await db()
-      .update(members)
-      .set({ sponsorUntil: next, updatedAt: new Date() })
-      .where(eq(members.id, m.id));
-  }
-  await db()
-    .insert(sponsorChanges)
-    .values({
-      memberId: m.id,
-      kind: 'donation',
-      donationId: row.id,
-      previousUntil: m.sponsorUntil,
-      newUntil: next ?? m.sponsorUntil,
-      note: next ? '' : 'Below the sponsor minimum for its period: recorded, not extended.',
-      byUser: o.by.userId,
-      byName: o.by.name,
-    });
   const sponsorUntil = next ?? m.sponsorUntil;
   return {
-    donationId: row.id,
+    donationId,
     recorded: true,
     previousUntil: m.sponsorUntil,
     sponsorUntil,

@@ -50,6 +50,23 @@ describe('extendedSponsorUntil', () => {
       extendedSponsorUntil({ current: '2027-03-01', today, amountCents: 2500, period: 'month' }),
     ).toBe('2027-04-01');
   });
+  it('counts from the end of the grace period when that is latest', () => {
+    expect(
+      extendedSponsorUntil({ current: null, grace: '2027-01-31', today, amountCents: 2500, period: 'month' }),
+    ).toBe('2027-02-28');
+    expect(
+      extendedSponsorUntil({
+        current: '2027-03-01',
+        grace: '2027-01-31',
+        today,
+        amountCents: 20000,
+        period: 'year',
+      }),
+    ).toBe('2028-03-01');
+    expect(
+      extendedSponsorUntil({ current: null, grace: '2026-11-30', today, amountCents: 2500, period: 'month' }),
+    ).toBe('2027-01-01');
+  });
   it('extends nothing below the minimum', () => {
     expect(
       extendedSponsorUntil({ current: '2027-03-01', today, amountCents: 2000, period: 'month' }),
@@ -105,7 +122,9 @@ describe('dates', () => {
 describe('wording', () => {
   const banned = /payment|\bfee\b|price|subscription|advertis|hire|trusted|recommended/i;
   it('the invitation line says donation and nothing else', () => {
-    expect(SPONSOR_INVITE_LINE).toMatch(/donation of \$25 a month or \$200 a year/);
+    expect(SPONSOR_INVITE_LINE).toBe(
+      'Pledged tradesmen may become sponsors of the Guild with a donation of $25 a month or $200 a year. The Guild thanks its sponsors by name on its sponsors page.',
+    );
     expect(SPONSOR_INVITE_LINE).not.toMatch(banned);
     expect(SPONSOR_INVITE_LINE).not.toMatch(/—/);
   });

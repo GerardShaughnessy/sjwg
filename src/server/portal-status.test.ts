@@ -213,7 +213,7 @@ describe('tradesman to-do list', () => {
       'Sign your listing paperwork',
       'A document was rejected: Unreadable',
       'Upload your proof of insurance',
-      'Your directory entry is not listed yet',
+      'Your name is not on the sponsors page',
     ]);
     expect(todos[0].href).toBe('/sign/request/req-1');
     // No signed pledge yet: the listing to-do says to sign it first.
@@ -226,8 +226,41 @@ describe('tradesman to-do list', () => {
   it('says only to tick the box once a pledge is signed', () => {
     const todos = memberTodos({ docs: allGood, signs: [sign('signed')], listed: false, now: NOW });
     expect(todos.find((t) => t.id === 'listed')?.detail).toBe(
-      'Check your entry and tick the box when you are ready to be listed.',
+      'Check your listing and tick the box when you are ready. Your name shows on the sponsors page only while you are a sponsor of the Guild.',
     );
+  });
+
+  it('gives a public, pledged tradesman who is not a sponsor the one neutral invitation', () => {
+    const todos = memberTodos({
+      docs: allGood,
+      signs: [sign('signed')],
+      listed: true,
+      sponsor: { kind: 'none', lapsedOn: null },
+      now: NOW,
+    });
+    expect(todos).toEqual([
+      expect.objectContaining({
+        id: 'sponsor-invite',
+        tone: 'neutral',
+        title: 'Your listing is ready',
+        detail:
+          'Pledged tradesmen may become sponsors of the Guild with a donation of $25 a month or $200 a year. The Guild thanks its sponsors by name on its sponsors page.',
+      }),
+    ]);
+  });
+
+  it('gives no invitation to a sponsor, to anyone in the grace period, or without a pledge', () => {
+    const at = (sponsor: Parameters<typeof memberTodos>[0]['sponsor'], signed = true) =>
+      memberTodos({
+        docs: allGood,
+        signs: signed ? [sign('signed')] : [],
+        listed: true,
+        sponsor,
+        now: NOW,
+      }).filter((t) => t.id === 'sponsor-invite');
+    expect(at({ kind: 'sponsor', until: '2027-03-01' })).toEqual([]);
+    expect(at({ kind: 'grace', until: '2027-01-31' })).toEqual([]);
+    expect(at({ kind: 'none', lapsedOn: null }, false)).toEqual([]);
   });
 
   it('warns about insurance expiring within 30 days and is empty when all is well', () => {

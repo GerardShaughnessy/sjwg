@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  ApiError,
   memberLogo,
   sponsorship,
   type LogoView,
@@ -457,14 +458,22 @@ export function LogoReview({ memberId, logo }: { memberId: string; logo: LogoVie
   const [busy, setBusy] = useState(false);
 
   async function review(r: { action: 'approve' } | { action: 'reject'; note: string }) {
+    if (!view.key) return;
     setErr('');
     setBusy(true);
     try {
-      const out = await memberLogo.review(memberId, r);
+      // Send the key of the logo on screen: if the tradesman uploaded a new
+      // one since, the server answers 409 with it instead of approving it unseen.
+      const out = await memberLogo.review(memberId, { ...r, logoKey: view.key });
       setView(out.logo);
       setDeclining(false);
       setNote('');
     } catch (e) {
+      const current = e instanceof ApiError && e.status === 409 ? (e.data.logo as LogoView | null) : null;
+      if (current) {
+        setView(current);
+        setDeclining(false);
+      }
       setErr(msg(e, 'Could not save that.'));
     } finally {
       setBusy(false);

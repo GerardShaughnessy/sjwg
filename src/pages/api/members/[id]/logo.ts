@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { z } from 'astro/zod';
 import { db } from '@/server/db/client';
 import { members } from '@/server/db/schema';
@@ -24,6 +24,8 @@ import {
 import { logoView } from '@/server/member-logo';
 
 export const prerender = false;
+
+export const LOGO_CHANGED = 'The logo changed. Review the new one.';
 
 /** PNG, JPEG, WebP or SVG. HEIC passes the photo check but browsers cannot show it as a logo. */
 const LOGO_OK = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml']);
@@ -93,10 +95,13 @@ export const DELETE: APIRoute = route(async (ctx) => {
   return json({ logo: logoView(row) });
 });
 
+/** The logo the officer looked at: the review applies only if it is still the latest upload. */
+const reviewedKey = z.string({ message: 'Reload the page and review the logo again.' }).min(1);
 const reviewSchema = z.discriminatedUnion('action', [
-  z.object({ action: z.literal('approve') }),
+  z.object({ action: z.literal('approve'), logoKey: reviewedKey }),
   z.object({
     action: z.literal('reject'),
+    logoKey: reviewedKey,
     note: z.string().trim().min(1, 'Tell them why, so they can fix it.').max(300),
   }),
 ]);
@@ -108,6 +113,9 @@ export const PUT: APIRoute = route(async (ctx) => {
   const [m] = await db().select().from(members).where(eq(members.id, ctx.params.id!)).limit(1);
   if (!m) throw notFound('That tradesman was not found.');
   if (!m.logoKey) throw badRequest('There is no logo to review.');
+  const changed = () => json({ error: LOGO_CHANGED, logo: logoView(m) }, 409);
+  // The tradesman may have uploaded a new logo since the officer opened this one.
+  if (r.logoKey !== m.logoKey) return changed();
   const [row] = await db()
     .update(members)
     .set(
@@ -126,7 +134,12 @@ export const PUT: APIRoute = route(async (ctx) => {
             updatedAt: new Date(),
           },
     )
-    .where(eq(members.id, m.id))
+    // Still the reviewed upload at write time, so a replacement in between is never approved.
+    .where(and(eq(members.id, m.id), eq(members.logoKey, r.logoKey)))
     .returning();
+  if (!row) {
+    const [now] = await db().select().from(members).where(eq(members.id, m.id)).limit(1);
+    return json({ error: LOGO_CHANGED, logo: now ? logoView(now) : null }, 409);
+  }
   return json({ logo: logoView(row) });
 });

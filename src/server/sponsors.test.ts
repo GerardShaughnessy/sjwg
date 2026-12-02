@@ -8,34 +8,52 @@ const fake = vi.hoisted(() => ({
   inserts: [] as Record<string, unknown>[],
   updates: [] as Record<string, unknown>[],
   uniqueOnInsert: false,
+  failUpdate: false,
+  batches: 0,
 }));
-vi.mock('./db/client', () => ({
-  db: () => ({
-    select: () => ({
-      from: () => ({
-        where: () => ({ limit: async () => (fake.member ? [fake.member] : []) }),
+vi.mock('./db/client', () => {
+  // Builders are lazy, like Drizzle's: awaiting one runs it; batch() runs
+  // several as one transaction (all or nothing).
+  type Op = { kind: 'insert' | 'update'; v: Record<string, unknown> };
+  const check = (op: Op) => {
+    if (fake.uniqueOnInsert && op.kind === 'insert' && 'amountCents' in op.v) throw { code: '23505' };
+    if (fake.failUpdate && op.kind === 'update') throw new Error('connection lost');
+  };
+  const apply = (op: Op) => {
+    if (op.kind === 'insert') fake.inserts.push(op.v);
+    else fake.updates.push(op.v);
+    return [{ id: `row-${fake.inserts.length}` }];
+  };
+  const builder = (op: Op) => {
+    const run = async () => {
+      check(op);
+      return apply(op);
+    };
+    return {
+      op,
+      returning: run,
+      then: (r: (x: unknown) => unknown, j: (e: unknown) => unknown) => run().then(r, j),
+    };
+  };
+  return {
+    db: () => ({
+      select: () => ({
+        from: () => ({
+          where: () => ({ limit: async () => (fake.member ? [fake.member] : []) }),
+        }),
       }),
-    }),
-    insert: () => ({
-      values: (v: Record<string, unknown>) => {
-        const run = async () => {
-          if (fake.uniqueOnInsert && 'amountCents' in v) throw { code: '23505' };
-          fake.inserts.push(v);
-          return [{ id: `row-${fake.inserts.length}` }];
-        };
-        const p = run();
-        return { returning: () => p, then: (r: (x: unknown) => unknown, j: (e: unknown) => unknown) => p.then(r, j) };
+      insert: () => ({ values: (v: Record<string, unknown>) => builder({ kind: 'insert', v }) }),
+      update: () => ({
+        set: (v: Record<string, unknown>) => ({ where: () => builder({ kind: 'update', v }) }),
+      }),
+      batch: async (items: { op: Op }[]) => {
+        fake.batches++;
+        items.forEach((i) => check(i.op));
+        return items.map((i) => apply(i.op));
       },
     }),
-    update: () => ({
-      set: (s: Record<string, unknown>) => ({
-        where: async () => {
-          fake.updates.push(s);
-        },
-      }),
-    }),
-  }),
-}));
+  };
+});
 vi.mock('./db/queries/donations', () => ({ upsertDonor: async () => ({ id: 'donor-1' }) }));
 
 const { recordSponsorDonation, changeSponsorship, sponsorDonationSchema, sponsorshipChangeSchema } =
@@ -57,6 +75,8 @@ beforeEach(() => {
   fake.inserts = [];
   fake.updates = [];
   fake.uniqueOnInsert = false;
+  fake.failUpdate = false;
+  fake.batches = 0;
 });
 
 const base = {
@@ -119,6 +139,38 @@ describe('recordSponsorDonation', () => {
     expect(r.recorded).toBe(false);
     expect(r.extended).toBe(false);
     expect(fake.updates).toHaveLength(0);
+  });
+
+  it('counts a donation made during the grace period from the end of the grace', async () => {
+    fake.member!.sponsorGraceUntil = '2027-01-31';
+    const r = await recordSponsorDonation({ ...base, amountCents: 2500, period: 'month' });
+    expect(r.sponsorUntil).toBe('2027-02-28');
+    expect(r.state).toEqual({ kind: 'sponsor', until: '2027-02-28' });
+  });
+
+  it('records the gift and the new end date in one transaction', async () => {
+    fake.failUpdate = true;
+    await expect(recordSponsorDonation({ ...base, amountCents: 2500, period: 'month' })).rejects.toThrow(
+      /connection lost/,
+    );
+    expect(fake.inserts).toHaveLength(0);
+    expect(fake.updates).toHaveLength(0);
+    fake.failUpdate = false;
+    await recordSponsorDonation({ ...base, amountCents: 2500, period: 'month' });
+    expect(fake.batches).toBe(2);
+    expect(fake.inserts[1]).toMatchObject({ donationId: fake.inserts[0].id });
+  });
+
+  it('marks a recurring yearly Stripe gift as recurring', async () => {
+    await recordSponsorDonation({
+      ...base,
+      method: 'card',
+      amountCents: 20000,
+      period: 'year',
+      recurring: true,
+      stripe: { invoiceId: 'in_2', subscriptionId: 'sub_2' },
+    });
+    expect(fake.inserts[0]).toMatchObject({ recurring: true, interval: 'year' });
   });
 
   it('refuses an unknown tradesman', async () => {

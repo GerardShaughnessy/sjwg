@@ -25,7 +25,7 @@ export const PUT: APIRoute = route(async (ctx) => {
   if (!session.memberId)
     throw new HttpError(
       409,
-      'Your account is not linked to a directory entry yet. Ask an officer.',
+      'Your account is not linked to a listing yet. Ask an officer.',
     );
   const { showContact, contactDisplay, ...input } = parseOrThrow(
     profileUpdateSchema,
@@ -59,7 +59,7 @@ export const PUT: APIRoute = route(async (ctx) => {
     })
     .where(eq(members.id, session.memberId))
     .returning();
-  if (!row) throw new HttpError(404, 'Your directory entry was not found.');
+  if (!row) throw new HttpError(404, 'Your listing was not found.');
   let rebuild: string | null = null;
   if (row.public || before?.public) rebuild = await requestRebuild(`profile: ${row.name}`);
   return json({ member: row, rebuild });

@@ -5,6 +5,7 @@
  * pass `now`, so this is easy to test.
  */
 import { pledgeCountsForPublishing } from './agreement-rules';
+import { SPONSOR_INVITE_LINE, type SponsorState } from '@/lib/sponsor';
 
 export type Tone = 'done' | 'waiting' | 'attention' | 'neutral';
 
@@ -338,9 +339,11 @@ export function memberTodos(input: {
   docs: DocLite[];
   signs: SignLite[];
   listed: boolean;
+  /** Where he stands as a sponsor today. Omitted: no sponsor notice. */
+  sponsor?: SponsorState;
   now: Date;
 }): Todo[] {
-  const { docs, signs, listed, now } = input;
+  const { docs, signs, listed, sponsor, now } = input;
   const out: Todo[] = [];
   for (const s of latestOpen(signs)) {
     // Signing from the portal ignores the emailed link's expiry, so an
@@ -409,12 +412,22 @@ export function memberTodos(input: {
   if (!listed)
     out.push({
       id: 'listed',
-      title: 'Your directory entry is not listed yet',
+      title: 'Your name is not on the sponsors page',
       detail: pledgeSigned
-        ? 'Check your entry and tick the box when you are ready to be listed.'
-        : 'Sign the Ethical Pledge first (under Paperwork to sign, or ask an officer to send it). Then tick the box on your entry when you are ready to be listed.',
+        ? 'Check your listing and tick the box when you are ready. Your name shows on the sponsors page only while you are a sponsor of the Guild.'
+        : 'Sign the Ethical Pledge first (under Paperwork to sign, or ask an officer to send it). Then check your listing and tick the box when you are ready.',
       tab: 'listing',
-      action: 'Edit entry',
+      action: 'Edit listing',
+      tone: 'neutral',
+    });
+  else if (pledgeSigned && sponsor?.kind === 'none')
+    // A neutral notice, never a reminder or a due date: the one invitation line, as is.
+    out.push({
+      id: 'sponsor-invite',
+      title: 'Your listing is ready',
+      detail: SPONSOR_INVITE_LINE,
+      tab: 'listing',
+      action: 'View listing',
       tone: 'neutral',
     });
   return out;
