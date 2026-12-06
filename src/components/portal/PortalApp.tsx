@@ -22,6 +22,7 @@ import OfficersPage from './pages/Officers';
 import BoardPage from './pages/Board';
 import VendorsPage from './pages/Vendors';
 import HelpPage from './pages/Help';
+import BrandKitPage from './pages/BrandKit';
 import type { HelpContact } from '@/config/help-guide';
 import { SessionContext } from './session-context';
 import { AgreementBanner } from './agreements';
@@ -315,6 +316,14 @@ export default function PortalApp({ session, events, areas, helpContacts = [] }:
           ]}
         />
       ),
+    },
+    {
+      id: 'brand',
+      label: 'Brand kit',
+      group: 'Outreach',
+      title: 'Brand kit',
+      lede: 'Logos, letterhead, bulletin ads, and QR codes for promoting the Guild.',
+      content: <BrandKitPage />,
     },
     {
       id: 'listing',

@@ -68,6 +68,12 @@
     Cache-Control = "private, no-store"
     X-Robots-Tag = "noindex"
 
+# Brand kit files for the portal: public so downloads just work, but kept out of search.
+[[headers]]
+  for = "/brand-kit/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+
 # Hidden print-proof review page for Greg: not linked anywhere, not indexed.
 [[headers]]
   for = "/print-proofs-7k3q/*"
