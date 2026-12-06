@@ -7,7 +7,7 @@ import tailwindcss from '@tailwindcss/vite';
 
 /** Routes that are private or per-visitor and must stay out of the sitemap. */
 const PRIVATE =
-  /\/(portal|login|forgot-password|reset-password|invite|request\/track|donate\/thank-you|unsubscribe|api)(\/|$)/;
+  /\/(portal|login|forgot-password|reset-password|invite|request\/track|donate\/thank-you|unsubscribe|api|christmas|documents\/tradesman-agreement|documents\/tradesman-waiver)(\/|$)/;
 
 // When a real domain exists, set `site` so canonical URLs and the sitemap are correct.
 const SITE = process.env.PUBLIC_SITE_URL?.startsWith('https://')
@@ -26,7 +26,10 @@ export default defineConfig({
   // which lets RFC 8058 one-click unsubscribe through on a signed link.
   security: { checkOrigin: false },
   adapter: netlify({ imageCDN: false }),
-  integrations: [react(), sitemap({ filter: (page) => !PRIVATE.test(page), customPages: SSR_PUBLIC_PAGES })],
+  integrations: [
+    react(),
+    sitemap({ filter: (page) => !PRIVATE.test(page), customPages: SSR_PUBLIC_PAGES }),
+  ],
   vite: {
     plugins: [tailwindcss()],
     // Older iPhones (iOS 14 and up) still run the page scripts.

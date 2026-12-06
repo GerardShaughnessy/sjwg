@@ -32,9 +32,7 @@ export const sponsorDonationSchema = z.object({
     .int()
     .min(100, 'At least one dollar.')
     .max(10_000_000, 'That amount looks too large. Check it.'),
-  receivedAt: z
-    .string()
-    .refine(isIsoDate, 'Date received, as YYYY-MM-DD.'),
+  receivedAt: z.string().refine(isIsoDate, 'Date received, as YYYY-MM-DD.'),
   method: z.enum(['check', 'cash'], { message: 'Check or cash.' }),
   period: z.enum(['month', 'year'], { message: 'Monthly or yearly.' }),
   receivedBy: trimmed(120).min(1, 'Who received it?'),
@@ -224,23 +222,28 @@ export async function changeSponsorship(
     change.action === 'extend'
       ? { sponsorUntil: change.until }
       : { sponsorUntil: null, sponsorGraceUntil: null };
-  await db()
-    .update(members)
-    .set({ ...set, updatedAt: new Date() })
-    .where(eq(members.id, m.id));
   const graceNote =
-    change.action === 'end' && m.sponsorGraceUntil ? ` (grace date ${m.sponsorGraceUntil} cleared)` : '';
-  await db()
-    .insert(sponsorChanges)
-    .values({
-      memberId: m.id,
-      kind: change.action,
-      previousUntil: m.sponsorUntil,
-      newUntil: change.action === 'extend' ? change.until : null,
-      note: change.note + graceNote,
-      byUser: by.userId,
-      byName: by.name,
-    });
+    change.action === 'end' && m.sponsorGraceUntil
+      ? ` (grace date ${m.sponsorGraceUntil} cleared)`
+      : '';
+  // One batch, so a change is never saved without its log line.
+  await db().batch([
+    db()
+      .update(members)
+      .set({ ...set, updatedAt: new Date() })
+      .where(eq(members.id, m.id)),
+    db()
+      .insert(sponsorChanges)
+      .values({
+        memberId: m.id,
+        kind: change.action,
+        previousUntil: m.sponsorUntil,
+        newUntil: change.action === 'extend' ? change.until : null,
+        note: change.note + graceNote,
+        byUser: by.userId,
+        byName: by.name,
+      }),
+  ]);
   const after = {
     sponsorUntil: change.action === 'extend' ? change.until : null,
     sponsorGraceUntil: change.action === 'extend' ? m.sponsorGraceUntil : null,
@@ -321,7 +324,9 @@ export async function memberForSubscription(subscriptionId: string): Promise<str
   const [r] = await db()
     .select({ memberId: donations.memberId })
     .from(donations)
-    .where(and(eq(donations.stripeSubscriptionId, subscriptionId), eq(donations.isSponsorship, true)))
+    .where(
+      and(eq(donations.stripeSubscriptionId, subscriptionId), eq(donations.isSponsorship, true)),
+    )
     .limit(1);
   return r?.memberId ?? null;
 }

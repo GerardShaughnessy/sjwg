@@ -40,7 +40,12 @@ function chips(text: string) {
       {event.end && (
         <span>
           {' '}
-          to <time datetime={event.end}>{formatEventDate(event.end)}</time>
+          to{' '}
+          <time datetime={event.end}>
+            {formatEventDate(event.end) === formatEventDate(event.start)
+              ? formatEventTime(event.end)
+              : `${formatEventDate(event.end)}, ${formatEventTime(event.end)}`}
+          </time>
         </span>
       )}
     </p>
