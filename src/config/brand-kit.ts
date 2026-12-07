@@ -77,7 +77,7 @@ export const BRAND_SECTIONS: BrandSection[] = [
     id: 'logos',
     title: 'Logos',
     intro:
-      'The seal is the main logo. Use the wordmark where a wide name fits better, and St. Joseph where space is small. Use the white and ivory versions on dark backgrounds.',
+      'The seal is the main logo. Use the wordmark where a wide name fits better, and the monogram or St. Joseph where space is small. Use the white and ivory versions on dark backgrounds.',
     items: [
       logo('Seal', 'sjwg-seal', 'The main logo'),
       logo('Seal, brown', 'sjwg-seal-brown'),
@@ -85,6 +85,8 @@ export const BRAND_SECTIONS: BrandSection[] = [
       logo('Seal, black', 'sjwg-seal-black', 'For one-color printing'),
       logo('Wordmark', 'sjwg-wordmark-olive'),
       logo('Wordmark, ivory', 'sjwg-wordmark-ivory', 'For dark backgrounds', true),
+      logo('Monogram', 'sjwg-monogram-olive', 'For small items'),
+      logo('Monogram, ivory', 'sjwg-monogram-ivory', 'For dark backgrounds', true),
       logo('St. Joseph', 'sjwg-st-joseph'),
       logo('St. Joseph, brown', 'sjwg-st-joseph-brown'),
       logo('St. Joseph, white', 'sjwg-st-joseph-white', 'For dark backgrounds', true),
