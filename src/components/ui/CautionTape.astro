@@ -1,0 +1,56 @@
+---
+/**
+ * A strip of yellow-and-black caution tape reading "Under construction".
+ * Marks a public page the Guild is still building (Directory, Sponsors).
+ * Remove the <CautionTape /> line from a page when it is finished.
+ */
+interface Props {
+  label?: string;
+  /** Tilt the tape a little, like it was strung across a doorway. */
+  tilt?: boolean;
+  class?: string;
+}
+const { label = 'Under construction', tilt = false, class: cls = '' } = Astro.props;
+const words = Array.from({ length: 12 }, () => label);
+---
+
+<div class:list={['tape-wrap', tilt && 'tilt', cls]} role="note" aria-label={label}>
+  <div class="tape" aria-hidden="true">
+    {words.map((w) => (
+      <span>{w}</span>
+    ))}
+  </div>
+</div>
+
+<style>
+  .tape-wrap {
+    overflow: hidden;
+    padding-block: 0.6rem;
+  }
+  .tape-wrap.tilt {
+    padding-block: 1.6rem;
+  }
+  .tape {
+    display: flex;
+    gap: 2.5rem;
+    white-space: nowrap;
+    padding: 0.55rem 1.5rem;
+    background: #e8b923;
+    color: #1f1d14;
+    font: 800 0.95rem/1 var(--font-sans, system-ui, sans-serif);
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    border-block: 0.5rem solid transparent;
+    border-image: repeating-linear-gradient(-45deg, #1f1d14 0 10px, #e8b923 10px 20px) 8;
+    box-shadow: 0 2px 6px rgb(0 0 0 / 0.18);
+  }
+  .tilt .tape {
+    margin-inline: -2rem;
+    transform: rotate(-1.6deg);
+  }
+  .tape span::before {
+    content: '\26A0';
+    margin-right: 0.75rem;
+    letter-spacing: 0;
+  }
+</style>

@@ -1,0 +1,46 @@
+---
+/**
+ * Tradesmen Directory: under construction. Holds the address while the Guild
+ * decides how a directory will work. When it is ready, replace this page.
+ */
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageHeader from '@/components/ui/PageHeader.astro';
+import CautionTape from '@/components/ui/CautionTape.astro';
+import Button from '@/components/ui/Button.astro';
+import FacebookLink from '@/components/ui/FacebookLink.astro';
+---
+
+<BaseLayout
+  title="Tradesmen Directory"
+  description="The St. Joseph the Worker Guild tradesmen directory is under construction."
+  noindex
+>
+  <PageHeader
+    title="Tradesmen Directory"
+    lede="A place to find the tradesmen and tradeswomen of the Guild. We're still building it."
+  />
+  <CautionTape tilt />
+  <div class="wrap py-12 md:py-16">
+    <div class="mx-auto flex max-w-[44rem] flex-col items-center gap-6 border-2 border-dashed border-mortar bg-paper p-8 text-center md:p-12">
+      <svg viewBox="0 0 64 64" width="72" height="72" aria-hidden="true" class="text-charcoal">
+        <path d="M32 6 4 56h56Z" fill="#e8b923" stroke="currentColor" stroke-width="3" stroke-linejoin="round" />
+        <rect x="29" y="22" width="6" height="18" rx="2" fill="currentColor" />
+        <circle cx="32" cy="47" r="3.5" fill="currentColor" />
+      </svg>
+      <h2 class="text-h2">Under Construction</h2>
+      <p class="max-w-[52ch] font-sans text-[1.0625rem] leading-relaxed">
+        Like any good job, this one is getting done right, not fast. The directory will open here
+        once it's ready. Until then:
+      </p>
+      <div class="flex flex-wrap justify-center gap-3">
+        <Button href="/sponsors">See our sponsors</Button>
+        <Button href="/request" variant="secondary">Request help</Button>
+      </div>
+      <p class="font-sans text-[0.95rem] text-ash">
+        Work in the trades and want to be listed?{' '}
+        <a href="/get-involved">Join the Guild</a> and we'll let you know when it opens.
+      </p>
+      <FacebookLink label="Follow along on Facebook" class="font-sans text-charcoal" />
+    </div>
+  </div>
+</BaseLayout>

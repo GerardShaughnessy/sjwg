@@ -3,6 +3,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 import PageHeader from '@/components/ui/PageHeader.astro';
 import Section from '@/components/ui/Section.astro';
 import SponsorCard from '@/components/members/SponsorCard';
+import CautionTape from '@/components/ui/CautionTape.astro';
 import {
   SPONSORS_DISCLAIMER,
   SPONSORS_EMPTY,
@@ -50,6 +51,7 @@ if (failed) {
   description="The sponsors of St. Joseph the Worker Guild, thanked by name."
 >
   <PageHeader title={SPONSORS_HEADING} lede={SPONSORS_INTRO} />
+  <CautionTape />
 
   <Section tone="stone" labelledby="sponsors-list-title">
     <h2 id="sponsors-list-title" class="sr-only">Sponsors</h2>
@@ -58,6 +60,9 @@ if (failed) {
       role="note"
     >
       {SPONSORS_DISCLAIMER}
+    </p>
+    <p class="mt-4 max-w-[72ch] font-sans text-[0.95rem] text-ash">
+      This page is under construction. More sponsors and details are on the way.
     </p>
 
     {sponsors.length === 0 ? (

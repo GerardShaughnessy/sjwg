@@ -6,6 +6,8 @@ const links = [
   { href: '/about', label: 'About' },
   { href: '/events', label: 'Events' },
   { href: '/get-involved', label: 'Get Involved' },
+  { href: '/directory', label: 'Directory' },
+  { href: '/sponsors', label: 'Sponsors' },
   { href: '/request', label: 'Request Help' },
   { href: '/contact', label: 'Contact' },
 ];
@@ -17,7 +19,7 @@ const isCurrent = (href: string) => current === href || current.startsWith(href 
   <div class="wrap flex items-center justify-between gap-6 py-4 md:py-5">
     <Wordmark href="/" size="md" />
 
-    <nav aria-label="Main" class="hidden items-center gap-7 lg:flex">
+    <nav aria-label="Main" class="hidden items-center gap-4 whitespace-nowrap lg:flex xl:gap-6">
       {links.map((l) => (
         <a
           href={l.href}
