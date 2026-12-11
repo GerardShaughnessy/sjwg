@@ -1,6 +1,7 @@
 ---
 import Wordmark from '@/components/brand/Wordmark.astro';
 import SubscribeForm from '@/components/forms/SubscribeForm';
+import FacebookLink from '@/components/ui/FacebookLink.astro';
 import {
   PARISH_NAME,
   PARISH_CITY,
@@ -74,6 +75,7 @@ const cols = [
           (636) 288-7002
         </a>
       </address>
+      <FacebookLink class="font-sans text-stone" />
     </div>
 
     {cols.map((c) => (

@@ -235,3 +235,9 @@ export const TK = {
     sample: 'Names withheld at the members\u2019 request.',
   },
 } as const;
+
+/**
+ * The Guild's Facebook page. Linked from the footer, Contact, and Events.
+ * Leave empty to hide every Facebook link.
+ */
+export const FACEBOOK_URL = '';

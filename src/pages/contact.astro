@@ -4,7 +4,8 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 import PageHeader from '@/components/ui/PageHeader.astro';
 import InquiryForm from '@/components/forms/InquiryForm';
 import { CONTACT_TOPIC_LABELS } from '@/config/contact-routing';
-import { PARISH_NAME, PARISH_CITY, PARISH_STREET, PARISH_ZIP } from '@/config/site';
+import FacebookLink from '@/components/ui/FacebookLink.astro';
+import { PARISH_NAME, PARISH_CITY, PARISH_STREET, PARISH_ZIP, FACEBOOK_URL } from '@/config/site';
 ---
 
 <BaseLayout
@@ -66,6 +67,14 @@ import { PARISH_NAME, PARISH_CITY, PARISH_STREET, PARISH_ZIP } from '@/config/si
             hello@sjwg.org
           </a>
         </dd>
+        {FACEBOOK_URL && (
+          <>
+            <dt class="text-ash">Facebook</dt>
+            <dd>
+              <FacebookLink label="St. Joseph the Worker Guild" />
+            </dd>
+          </>
+        )}
         <dt class="text-ash">Parish</dt>
         <dd>
           {PARISH_NAME}, {PARISH_STREET}, {PARISH_CITY} {PARISH_ZIP}
