@@ -240,4 +240,4 @@ export const TK = {
  * The Guild's Facebook page. Linked from the footer, Contact, and Events.
  * Leave empty to hide every Facebook link.
  */
-export const FACEBOOK_URL = '';
+export const FACEBOOK_URL = 'https://www.facebook.com/profile.php?id=61594030391837';
